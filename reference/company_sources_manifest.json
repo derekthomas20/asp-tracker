@@ -44,6 +44,13 @@
           "sha256": "219e9c6fb0978078a566cde3b43eb92ac6a4fd7ca367e940690c02314f8f70a9",
           "size_bytes": 9634,
           "source_zip_sha256": "884eaf6495f148b48db26aee76d3b8ccaa3e2c6744e4e990d3bde6ea584fdae7"
+        },
+        {
+          "local_path": "reference/company_sources/fda_labelers/2026-12-07T225646Z_5b5cc3f4e66f.tsv",
+          "fetched_at": "2026-12-07T22:56:46+00:00",
+          "sha256": "5b5cc3f4e66f6fc15117f81df5458c52f3fc3f98ad4d9ff9648e8b2c7306b6dc",
+          "size_bytes": 9671,
+          "source_zip_sha256": "77566ff6c55e826e36acb92f1bfccb01ffd11b291fb561920d7ad24db45d55ff"
         }
       ]
     },
@@ -120,6 +127,12 @@
           "fetched_at": "2026-11-30T22:46:49+00:00",
           "sha256": "83bc5ae69ac018e5514f62df66156d245097af3700e2f988336be899955fd02a",
           "size_bytes": 22545
+        },
+        {
+          "local_path": "reference/company_sources/gleif/2026-12-07T230237Z_77fdb052b2b6.json",
+          "fetched_at": "2026-12-07T23:02:37+00:00",
+          "sha256": "77fdb052b2b6e06763ad1c917e0526013e479aa34de52a23ceb645cd9c4b67d6",
+          "size_bytes": 22500
         }
       ]
     },
@@ -173,6 +186,14 @@
           "size_bytes": 763099,
           "source_zip_sha256": "cd8f60c998a8a5ca8d8f803fef75a500d1eb607dfc6f8ef5281fe5b312f6820a",
           "crosswalk": "raw/2026/Q4/2026-09-17_october-2026-ndc-hcpcs-crosswalk-final.zip"
+        },
+        {
+          "local_path": "reference/company_sources/fda_packages/2026-12-07T225647Z_52759b929fd6.tsv",
+          "fetched_at": "2026-12-07T22:56:47+00:00",
+          "sha256": "52759b929fd657db0656a6f903cbdd4baa50bc724c5660e120fa142aefeb5814",
+          "size_bytes": 764904,
+          "source_zip_sha256": "77566ff6c55e826e36acb92f1bfccb01ffd11b291fb561920d7ad24db45d55ff",
+          "crosswalk": "raw/2027/Q1/2026-12-07_january-2027-ndc-hcpcs-crosswalk-preliminary-file.zip"
         }
       ]
     }
