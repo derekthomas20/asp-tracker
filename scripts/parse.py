@@ -263,8 +263,10 @@ def parse_csv(data: bytes, spec: TableSpec) -> ParsedFile:
 
 def crosswalk_type(member: str) -> str:
     name = member.lower()
+    # From January 2027 CMS names the ASP crosswalk "Medicare Part B NDC-HCPCS
+    # Crosswalk" instead of "ASP NDC-HCPCS Crosswalk"; both are the ASP type.
     for label, value in (("covid", "COVID-19"), ("prep", "PrEP"), ("opps", "OPPS"), ("awp", "AWP"),
-                         ("noc", "NOC"), ("asp", "ASP")):
+                         ("noc", "NOC"), ("medicare part b", "ASP"), ("asp", "ASP")):
         if label in name:
             return value
     raise FormatError(f"can't tell crosswalk type from {member!r}")
