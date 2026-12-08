@@ -1144,6 +1144,14 @@ def build_ncr(groups: list[dict], packages: dict[str, set], warn) -> list[dict]:
             continue
         covered.add(mk["molecule"])
         members = [g["ref"], *g["bios"]]
+        # exclude_codes: codes in the molecule's group that belong to another
+        # setting (e.g. an ESRD-only code in a non-ESRD market).
+        exclude = set(mk.get("exclude_codes", []))
+        stale = exclude - {e["code"] for e in members}
+        if stale:
+            raise SystemExit(f"STOPPED: {where}: exclude_codes {sorted(stale)} are not in the published "
+                             f"{mk['molecule']!r} group.")
+        members = [e for e in members if e["code"] not in exclude]
 
         # The calculator rounds a dose to whole billing units of one size per
         # market, so every code must use the same unit.

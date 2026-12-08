@@ -11,7 +11,9 @@
     "packages are multi-dose vials (everything else is single-dose), and made-up example contract",
     "terms filled in only when a visitor clicks \"Load example prices\" (not real contracts).",
     "dose.basis is \"per kg\", \"per m2\" or \"flat\"; the dose is in the market's billing-unit measure",
-    "(mg, mcg or units). example_prices are keyed by product name, then package amount in that measure."
+    "(mg, mcg or units). example_prices are keyed by product name, then package amount in that measure.",
+    "exclude_codes leaves out group codes meant for another setting (Q5105 is Retacrit for ESRD on dialysis;",
+    "the epoetin-alfa market is non-ESRD)."
   ],
   "markets": [
     {
@@ -157,7 +159,8 @@
       "molecule": "Epoetin alfa",
       "dose": {"basis": "flat", "value": 40000, "weight_kg": 80, "bsa_m2": 1.9},
       "dose_source": "Epogen label, anemia from chemotherapy: 40,000 units once a week (or 150 units/kg three times a week)",
-      "multi_dose": [{"units": 20}, {"units": 10, "pkg_size": "2"}]
+      "multi_dose": [{"units": 20}, {"units": 10, "pkg_size": "2"}],
+      "exclude_codes": ["Q5105"]
     },
     {
       "id": "natalizumab",
