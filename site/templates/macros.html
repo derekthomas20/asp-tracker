@@ -59,3 +59,32 @@
 
 {# A company's stock tickers: "ROG · SIX Swiss Exchange, RHHBY · OTC" #}
 {% macro tickers(items) %}{% for t in items %}<span class="ticker">{{ t.ticker }}</span> <span class="muted">{{ t.exchange }}</span>{{ ", " if not loop.last }}{% else %}<span class="muted">Not listed</span>{% endfor %}{% endmacro %}
+
+{# Switch for percentages: "Change from last quarter" (the default) or
+   "Difference from the reference product". Every pct_both() on the page
+   follows it; the choice is remembered in this browser (base.html). #}
+{% macro pct_toggle() %}
+<div class="seg-row pct-toggle" hidden>
+  <span class="muted">Show % as</span>
+  <div class="seg" role="group" aria-label="Show percentages as">
+    <button type="button" data-pct="qoq" aria-pressed="true">Change from last quarter</button>
+    <button type="button" data-pct="ref" aria-pressed="false">Difference from reference</button>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro pct_dir(v) %}{% if v is not none %}{{ 'up' if v > 0 else 'down' if v < 0 else '' }}{% endif %}{% endmacro %}
+
+{# Two percentages in one place; pct_toggle() decides which one shows.
+   ref_text replaces the vs-reference value (e.g. "Reference" for the reference product). #}
+{% macro pct_both(qoq, vs_ref, ref_text=none) %}<span class="pct-qoq {{ pct_dir(qoq) }}">{{ qoq|arrow_percent }}</span><span class="pct-ref {{ pct_dir(vs_ref) if ref_text is none }}">{{ ref_text if ref_text is not none else vs_ref|arrow_percent }}</span>{% endmacro %}
+
+{# Buttons that export the table with this id (base.html does the work).
+   Cells with data-csv export that exact value instead of the shown text. #}
+{% macro export_buttons(table_id, file_name) %}
+<p class="export-row" data-export="{{ table_id }}" data-file="{{ file_name }}" hidden>
+  <button type="button" class="quiet" data-action="csv">Download CSV</button>
+  <button type="button" class="quiet" data-action="copy">Copy for Excel</button>
+  <span class="ncr-toast" role="status"></span>
+</p>
+{% endmacro %}

@@ -6,6 +6,7 @@
 {# Title and description come from build_site.py (seo()), written from the page's own figures. #}
 <title>{{ meta.title }} | Rxcurve</title>
 <meta name="description" content="{{ meta.description }}">
+<meta name="rxcurve-quarter" content="{{ latest_q }}">
 <link rel="canonical" href="{{ canonical }}">
 <meta property="og:site_name" content="Rxcurve">
 <meta property="og:type" content="website">
@@ -28,6 +29,8 @@
 {# A theme picked with the header button, applied before the page draws so it
    never flashes the other theme. No pick: follow the system setting. #}
 <script>try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+{# Percent switch: "ref" if the visitor picked difference from reference; else change from last quarter. #}
+<script>try { if (localStorage.getItem("pct") === "ref") document.documentElement.dataset.pct = "ref"; } catch (e) {}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -215,6 +218,65 @@ window.rxWatch = {
     changed();
   });
   system.addEventListener("change", function () { if (!html.dataset.theme) changed(); });
+})();
+// Percent switch (macros.html pct_toggle): every switch on the page and
+// every pct_both() value follow one choice, remembered in this browser.
+(function () {
+  var html = document.documentElement;
+  var toggles = document.querySelectorAll(".pct-toggle");
+  if (!toggles.length) return;
+  function show(mode) {
+    if (mode === "ref") html.dataset.pct = "ref"; else delete html.dataset.pct;
+    document.querySelectorAll(".pct-toggle button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-pct") === (mode === "ref" ? "ref" : "qoq")));
+    });
+  }
+  toggles.forEach(function (t) {
+    t.hidden = false;
+    t.querySelectorAll("button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var mode = b.getAttribute("data-pct");
+        try { localStorage.setItem("pct", mode); } catch (e) {}
+        show(mode);
+      });
+    });
+  });
+  show(html.dataset.pct);
+})();
+// Table export (macros.html export_buttons): CSV download or tab-separated
+// copy for pasting into Excel. A cell's data-csv holds the exact CMS value.
+(function () {
+  function cellText(c) {
+    if (c.hasAttribute("data-csv")) return c.getAttribute("data-csv");
+    return c.textContent.replace(/\s+/g, " ").trim();
+  }
+  function tableRows(table) {
+    return Array.prototype.map.call(table.querySelectorAll("tr"), function (tr) {
+      return Array.prototype.map.call(tr.querySelectorAll("th, td"), cellText);
+    });
+  }
+  document.querySelectorAll(".export-row").forEach(function (row) {
+    var table = document.getElementById(row.getAttribute("data-export"));
+    if (!table) return;
+    var toast = row.querySelector(".ncr-toast");
+    function say(t) { toast.textContent = t; setTimeout(function () { toast.textContent = ""; }, 2500); }
+    row.hidden = false;
+    row.querySelector('[data-action="csv"]').addEventListener("click", function () {
+      var csv = tableRows(table).map(function (r) {
+        return r.map(function (v) { return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",");
+      }).join("\r\n");
+      var url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+      var a = document.createElement("a");
+      a.href = url; a.download = row.getAttribute("data-file");
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+    row.querySelector('[data-action="copy"]').addEventListener("click", function () {
+      var tsv = tableRows(table).map(function (r) { return r.join("\t"); }).join("\n");
+      navigator.clipboard.writeText(tsv).then(function () { say("Copied. Paste into Excel or Sheets."); },
+                                               function () { say("Could not copy; use Download CSV."); });
+    });
+  });
 })();
 </script>
 {% block scripts %}{% endblock %}

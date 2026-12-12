@@ -781,3 +781,50 @@ th[aria-sort="ascending"] button.sort::after { content: " ↑"; }
   table.stack .change-cell { justify-content: flex-end; }
 }
 
+
+/* Percent switch (macros.html pct_toggle): change from last quarter by
+   default, difference from the reference product when picked. */
+:root:not([data-pct="ref"]) .pct-ref, :root[data-pct="ref"] .pct-qoq { display: none; }
+
+/* Export buttons above a table (macros.html export_buttons) */
+.export-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin: 0 0 var(--space-3); }
+.export-row button { font-size: 14px; padding: 6px 14px; background: var(--color-surface); color: var(--color-teal); border: 1px solid var(--color-teal); }
+.export-row button:hover { background: var(--color-teal-tint); color: var(--color-teal-dark); }
+.scroll-y { max-height: 520px; overflow-y: auto; }
+.scroll-y thead th { position: sticky; top: 0; background: var(--color-surface); z-index: 1; }
+
+/* ── Home page: introduction before the data ─────────────────────────── */
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--space-8) 64px;
+  align-items: end; padding: var(--space-8) 0 56px; border-bottom: 1px solid var(--color-border);
+}
+.hero h1 { font-size: 48px; line-height: 1.08; margin: var(--space-2) 0 var(--space-4); max-width: 760px; }
+.hero .dek { font-size: 19px; max-width: 680px; margin: 0 0 var(--space-6); }
+.hero-search { display: flex; gap: var(--space-2); max-width: 600px; }
+.hero-search input {
+  flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 12px 14px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text);
+}
+.hero-search input:focus { outline: 2px solid var(--color-teal); outline-offset: 1px; }
+.hero-search button { font-size: 16px; padding: 12px 22px; }
+.hero-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-4) 0 0; font-weight: 600; }
+.hero-facts { margin: 0; display: grid; gap: var(--space-4); border-left: 3px solid var(--color-teal); padding-left: var(--space-6); }
+.hero-facts dt { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-2); }
+.hero-facts dd { margin: 2px 0 0; font-family: var(--font-heading); font-size: 30px; font-weight: 800; color: var(--color-ink); line-height: 1.1; }
+.explain { padding-top: 56px; }
+.explain h2, .explore h2 { font-size: 32px; margin: 0 0 var(--space-4); }
+.explain-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
+.explain-grid h3 { margin: 0 0 var(--space-2); font-size: 19px; }
+.explain-grid p { margin: 0; line-height: 1.55; color: var(--color-text-2); }
+.explore { padding-top: 56px; }
+.this-quarter { margin-top: 64px; padding-top: var(--space-8); border-top: 3px solid var(--color-ink); }
+.this-quarter .section-title { font-size: 32px; margin: 0 0 var(--space-6); }
+.lead .lead-title { margin: 0; font-size: 34px; line-height: 1.12; max-width: 640px; }
+@media (max-width: 820px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-top: var(--space-4); }
+  .hero h1 { font-size: 34px; }
+  .hero-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); border-left: 0; padding-left: 0; border-top: 3px solid var(--color-teal); padding-top: var(--space-3); }
+  .hero-facts dd { font-size: 20px; }
+  .explain-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .lead .lead-title { font-size: 28px; }
+}

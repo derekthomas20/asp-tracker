@@ -90,7 +90,7 @@ MAP_SCRIPT = ROOT / "site" / "usmap.js"  # state map on the biosimilar group pag
 NCR_MARKETS = ROOT / "data" / "ncr_markets.json"  # hand-maintained doses; holds no prices
 SITE_INFO = ROOT / "data" / "site.json"  # hand-maintained: who runs the site, contact, sign-up
 # The newsletter draft for the latest quarter (not published; see
-# scripts/newsletter_draft.py, which saves it to Buttondown as a draft).
+# scripts/announce.py, which sends it to subscribers once the site shows the quarter).
 NEWSLETTER = ROOT / "build" / "newsletter.json"
 NEWSLETTER_ROWS = 5  # increases and decreases listed in the newsletter
 NCR_PAGE = "tools/ncr-calculator/index.html"
@@ -370,7 +370,8 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def build_groups(group_rows: list[dict], latest: dict[str, dict], recent_limits, warn) -> list[dict]:
+def build_groups(group_rows: list[dict], latest: dict[str, dict], prior: dict[str, dict],
+                 recent_limits, warn) -> list[dict]:
     """Turn verified sheet rows into one comparison per molecule, using CMS
     payment limits for every price. Anything that can't be compared is left
     out and reported through warn()."""
@@ -396,6 +397,9 @@ def build_groups(group_rows: list[dict], latest: dict[str, dict], recent_limits,
     for molecule, members in sorted(by_molecule.items()):
         refs = [m for m in members if m["role"] == "reference"]
         bios = [m for m in members if m["role"] == "biosimilar"]
+        # Related products (same molecule, not biosimilars) are shown with the
+        # market but never compared with the reference or counted as biosimilars.
+        related = [m for m in members if m["role"] == "related"]
         if len(refs) != 1 or not bios:
             warn(f"{molecule}: needs exactly one verified reference and at least one verified "
                  f"biosimilar (has {len(refs)} and {len(bios)}); not published.")
@@ -407,15 +411,24 @@ def build_groups(group_rows: list[dict], latest: dict[str, dict], recent_limits,
             r = m["row"]
             limit = r["payment_limit"]
             vs_ref = None
-            if (m is not ref and limit is not None and ref_limit
+            if m["role"] == "related":
+                pass
+            elif (m is not ref and limit is not None and ref_limit
                     and same_unit(r["hcpcs_dosage"], ref_unit)):
                 vs_ref = (limit - ref_limit) / ref_limit * 100
             elif m is not ref and not same_unit(r["hcpcs_dosage"], ref_unit):
                 warn(f"{m['hcpcs_code']}: billing unit {r['hcpcs_dosage']!r} differs from reference "
                      f"{ref['hcpcs_code']} {ref_unit!r}; no comparison shown.")
+            # Change from last quarter: same rule as compare() (both quarters
+            # have a limit, same billing unit, prior limit not zero).
+            p = prior.get(m["hcpcs_code"])
+            qoq = None
+            if (p and limit is not None and p["payment_limit"]
+                    and same_unit(r["hcpcs_dosage"], p["hcpcs_dosage"])):
+                qoq = (limit - p["payment_limit"]) / p["payment_limit"] * 100
             notes = (r["notes"] or "").lower()
             has_8pct_note = "8% of reference add-on applied" in notes
-            if m is not ref and m["qualifies_8pct"].lower() in ("yes", "no"):
+            if m["role"] == "biosimilar" and m["qualifies_8pct"].lower() in ("yes", "no"):
                 if (m["qualifies_8pct"].lower() == "yes") != has_8pct_note:
                     warn(f"{m['hcpcs_code']}: sheet qualifies_8pct={m['qualifies_8pct']!r} but the CMS "
                          f"note {'has' if has_8pct_note else 'lacks'} the 8% add-on.")
@@ -429,6 +442,7 @@ def build_groups(group_rows: list[dict], latest: dict[str, dict], recent_limits,
                 "limit": limit,
                 "dosage": r["hcpcs_dosage"],
                 "vs_ref": vs_ref,
+                "qoq": qoq,
                 "cms_8pct": has_8pct_note,
                 "chart_values": [plain_decimal(v) or None for v in spark_values],
                 "spark": Markup(sparkline(spark_values)),
@@ -437,22 +451,45 @@ def build_groups(group_rows: list[dict], latest: dict[str, dict], recent_limits,
         ref_entry = entry(ref)
         bio_entries = sorted((entry(b) for b in bios),
                              key=lambda e: (e["limit"] is None, e["limit"] or 0, e["code"]))
-        for i, e in enumerate(bio_entries):
+        related_entries = sorted((entry(m) for m in related), key=lambda e: e["code"])
+        for i, e in enumerate(bio_entries + related_entries):
             e["color_var"] = GROUP_SHADES[i % len(GROUP_SHADES)]
         ref_entry["color_var"] = "--color-ink"
         compared = [e for e in bio_entries if e["vs_ref"] is not None]
         lowest = min(compared, key=lambda e: e["vs_ref"]) if compared else None
+        with_qoq = [e for e in bio_entries if e["qoq"] is not None]
         groups.append({
             "molecule": molecule,
             "slug": slugify(molecule),
             "ref": ref_entry,
             "bios": bio_entries,
+            "related": related_entries,
+            # Everything shown with the market: reference, biosimilars, related.
+            "members": [ref_entry, *bio_entries, *related_entries],
             "lowest": lowest,
             "avg_vs_ref": (sum(e["vs_ref"] for e in compared) / len(compared)) if compared else None,
             "n_compared": len(compared),
+            "avg_qoq": (sum(e["qoq"] for e in with_qoq) / len(with_qoq)) if with_qoq else None,
             "sources": sorted({m["source_file"] for m in members}),
         })
     return groups
+
+
+def group_history(grp: dict, quarters: list[str], by_quarter: dict[str, dict[str, dict]]) -> list[dict]:
+    """Every quarter's payment limit for each product in a biosimilar group,
+    newest first, from the current CMS rows. A quarter where a product is
+    missing, has no limit, or was billed in a different unit than today is
+    left blank, so a column never mixes prices for different units."""
+    members = grp["members"]
+    out = []
+    for q in reversed(quarters):
+        cells = []
+        for e in members:
+            r = by_quarter[q].get(e["code"])
+            cells.append(r["payment_limit"] if r and same_unit(r["hcpcs_dosage"], e["dosage"]) else None)
+        if any(v is not None for v in cells):
+            out.append({"quarter": q, "limits": cells})
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -684,9 +721,9 @@ def build_market(grp: dict, usage, years_info, ytd, geo, units_in_year) -> dict 
     """Medicare usage for one biosimilar group: spending and claims by year,
     biosimilar share of claims, the latest year in detail, and physician-billed
     services by state. Every figure is a CMS figure or a sum/share of them."""
-    members = [grp["ref"], *grp["bios"]]
+    members = grp["members"]
     codes = [e["code"] for e in members]
-    bio_codes = set(codes[1:])
+    bio_codes = {e["code"] for e in grp["bios"]}
     seen = sorted({y for c in codes for y in usage.get(c, {})})
     if not seen:
         return None
@@ -1479,7 +1516,8 @@ def make_env() -> Environment:
                        plain_num=lambda v: f"{v.normalize():,f}",  # Decimal 400.0 -> '400', 1.90 -> '1.9'
                        md=lambda t: re.sub(r"([\\`*_\[\]])", r"\\\1", str(t)),  # Markdown-safe text
                        big_money=big_money, short_money=short_money, share=share_text, count=count,
-                       short_signed_money=lambda v: sign(v) + short_money(abs(v)))
+                       short_signed_money=lambda v: sign(v) + short_money(abs(v)),
+                       raw=plain_decimal)  # exact CMS value for CSV export, e.g. '713.495'
     return env
 
 
@@ -1603,7 +1641,7 @@ def main() -> int:
     reduced_by_code = {x["code"]: x for x in reduced}
 
     # ---- Biosimilar groups (owner's sheet; prices from CMS) ----------------
-    groups = build_groups(group_rows, latest, recent_limits, warnings.append)
+    groups = build_groups(group_rows, latest, prior, recent_limits, warnings.append)
     # Billing units each code had in each calendar year, from the payment
     # limit files (usage counts are in billing units).
     units_in_year: dict[tuple[str, int], set[str]] = {}
@@ -1611,6 +1649,7 @@ def main() -> int:
         units_in_year.setdefault((r["hcpcs_code"], int(r["effective_quarter"][:4])), set()).add(
             " ".join((r["hcpcs_dosage"] or "").upper().split()))
     for grp in groups:
+        grp["history"] = group_history(grp, quarters, by_quarter)
         grp["market"] = build_market(grp, usage, usage_years, usage_ytd, geo, units_in_year)
         if grp["market"]:
             grp["market"]["sources"] = [{"name": f.rsplit("/", 1)[-1], "url": cms_url.get(f)}
@@ -1620,7 +1659,7 @@ def main() -> int:
     dose_by_code = dose_examples(ncr_markets)
     group_of = {}
     for grp in groups:
-        for e in [grp["ref"], *grp["bios"]]:
+        for e in grp["members"]:
             group_of[e["code"]] = grp
     groups_source = sorted({r["source_file"] for r in group_rows})
 
@@ -1695,12 +1734,14 @@ def main() -> int:
                     and prev["payment_limit"] is not None
                     and same_unit(r["hcpcs_dosage"], prev["hcpcs_dosage"])):
                 change = r["payment_limit"] - prev["payment_limit"]
+            pct = change / prev["payment_limit"] * 100 if change is not None and prev["payment_limit"] else None
             history.append({
                 "quarter": r["effective_quarter"],
                 "description": display_text(r["short_description"]),
                 "dosage": r["hcpcs_dosage"],
                 "limit": r["payment_limit"],
                 "change": change,
+                "pct": pct,
                 "is_current": r["is_current"],
                 "version": r["file_version"],
                 "source_file": r["source_file"],
@@ -1870,6 +1911,7 @@ def main() -> int:
         "asset_version": hashlib.sha256(STYLESHEET.read_bytes() + CHART_SCRIPT.read_bytes()
                                         + NCR_SCRIPT.read_bytes() + MAP_SCRIPT.read_bytes()).hexdigest()[:10],
         "latest_q": latest_q,
+        "prior_q": prior_q,
         "source_page": manifest["source_page"],
         "top_n": TOP_N,
         "latest_posted": summary["posted"],
@@ -1902,7 +1944,8 @@ def main() -> int:
               f"Medicare Part B drug payment limits for {q} ({effective_range(latest_q)}), from the CMS ASP "
               f"pricing files: {summary['n_codes']:,} HCPCS codes, {summary['up']:,} up and {summary['down']:,} "
               f"down from {prior_label}. Movers, biosimilars, companies and history since {first_label}."),
-          s=summary, lead=lead, around=around, co=coinsurance, top_drugs=top_drugs, has_groups=bool(groups))
+          s=summary, lead=lead, around=around, co=coinsurance, top_drugs=top_drugs, has_groups=bool(groups),
+          has_companies=bool(company_list), first_q=quarters[0])
     write("coinsurance.html", "coinsurance.html",
           seo(f"Reduced coinsurance Part B drugs, {q}",
               f"{len(reduced):,} Medicare Part B drugs with patient coinsurance below the usual "

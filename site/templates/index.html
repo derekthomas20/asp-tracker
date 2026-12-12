@@ -11,6 +11,64 @@
 </ul>
 {% endmacro %}
 
+<section class="hero" aria-labelledby="hero-h">
+  <div class="hero-text">
+    <span class="kicker cyan">Medicare Part B drug prices, made readable</span>
+    <h1 id="hero-h">See what Medicare pays for Part B drugs, and how it changes every quarter.</h1>
+    <p class="dek">Rxcurve turns the Average Sales Price (ASP) files that CMS publishes each quarter into a clear page for every drug code:
+    the current payment limit, its full history, biosimilar competition, Medicare spending and the companies behind each drug.</p>
+    <form class="hero-search" action="{{ root }}search.html" role="search">
+      <label for="hero-q" class="skip">Search by HCPCS code or drug name</label>
+      <input id="hero-q" name="q" type="search" placeholder="Try J0178, Keytruda or aflibercept" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+    <p class="hero-links"><a href="{{ root }}movers.html">This quarter’s biggest changes →</a>{% if has_groups %} <a href="{{ root }}biosimilars.html">Biosimilar markets →</a>{% endif %}</p>
+  </div>
+  <dl class="hero-facts">
+    <div><dt>Drug codes tracked</dt><dd>{{ n_codes_all|num }}</dd></div>
+    <div><dt>History</dt><dd>{{ first_q|quarter }} – {{ latest_q|quarter }}</dd></div>
+    <div><dt>Latest CMS file</dt><dd>{{ latest_q|quarter }}</dd></div>
+  </dl>
+</section>
+
+<section class="explain" aria-labelledby="explain-h">
+  <h2 id="explain-h">What is Rxcurve?</h2>
+  <div class="explain-grid">
+    <div>
+      <h3>The price Medicare pays</h3>
+      <p>Drugs given in a doctor’s office or hospital outpatient clinic are paid under Medicare Part B. For most of them, CMS sets a <strong>payment limit</strong> per billing unit
+      from the Average Sales Price manufacturers report, and updates it every quarter.</p>
+    </div>
+    <div>
+      <h3>Tracked over time</h3>
+      <p>Rxcurve lines up every quarter so you can see the curve: which drugs went up or down, how biosimilars compare with their reference products,
+      and how much Medicare spends on each code.</p>
+    </div>
+    <div>
+      <h3>Straight from CMS</h3>
+      <p>Every figure is computed by code from the <a href="{{ source_page }}">CMS ASP pricing files</a> and CMS’s public usage data. Corrected files are kept as new versions,
+      never overwritten. <a href="{{ root }}about.html">How it works</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="explore" aria-labelledby="explore-h">
+  <h2 id="explore-h">What you can do here</h2>
+  <ul class="cards">
+    <li><a href="{{ root }}search.html"><span class="card-kicker">{{ n_codes_all|num }} codes</span><span class="card-title">Look up any drug</span><span class="card-body">Every code’s payment limit history, exportable to Excel, with products, NDCs and Medicare use</span></a></li>
+    <li><a href="{{ root }}movers.html"><span class="card-kicker">{{ s.prior_q|quarter }} → {{ s.latest_q|quarter }}</span><span class="card-title">See the movers</span><span class="card-body">The {{ top_n }} biggest increases and decreases, by percent or dollars</span></a></li>
+    {% if has_groups %}<li><a href="{{ root }}biosimilars.html"><span class="card-kicker">Markets</span><span class="card-title">Compare biosimilars</span><span class="card-body">Prices, quarterly changes, Medicare spending, market share and state maps for each market</span></a></li>{% endif %}
+    <li><a href="{{ root }}{{ ncr_page|replace('index.html', '') }}"><span class="card-kicker">Tool</span><span class="card-title">NCR calculator</span><span class="card-body">Compare what each product recovers after acquisition cost</span></a></li>
+    {% if has_companies %}<li><a href="{{ root }}companies.html"><span class="card-kicker">Manufacturers</span><span class="card-title">Companies</span><span class="card-body">Who makes each drug, with stock tickers and Medicare spending</span></a></li>{% endif %}
+    <li><a href="{{ root }}watchlist.html"><span class="card-kicker">Watchlist</span><span class="card-title">My codes</span><span class="card-body">Keep your own list of codes and see them update each quarter</span></a></li>
+    <li><a href="{{ root }}changes.html"><span class="card-kicker">{{ s.latest_q|quarter }}</span><span class="card-title">New &amp; dropped codes</span><span class="card-body">{{ s.n_new|num }} new and {{ s.n_dropped|num }} dropped codes this quarter</span></a></li>
+    <li><a href="{{ root }}downloads.html"><span class="card-kicker">CSV</span><span class="card-title">Download the data</span><span class="card-body">The full payment limit history as one file</span></a></li>
+  </ul>
+</section>
+
+<section class="this-quarter" aria-labelledby="tq-h">
+  <span class="kicker">Latest data</span>
+  <h2 id="tq-h" class="section-title">{{ s.latest_q|quarter }} at a glance</h2>
 <div class="front">
   {% if lead %}
   <article class="lead">
@@ -20,14 +78,14 @@
       <span class="plate plate-c" aria-hidden="true">{{ lead.pct|percent }}</span>
       <span class="plate plate-m" aria-hidden="true">{{ lead.pct|percent }}</span>
     </div>
-    <h1>{{ lead.name }} payment limit rises {{ lead.pct|percent|replace("+", "") }}</h1>
+    <h2 class="lead-title">{{ lead.name }} payment limit rises {{ lead.pct|percent|replace("+", "") }}</h2>
     <p class="dek">Medicare’s limit for {{ lead.code }} moves from {{ lead.prior|money }} to {{ lead.latest|money }} per {{ lead.dosage }},
     the largest percent increase among the {{ s.compared|num }} codes compared with {{ s.prior_q|quarter }}.</p>
     <div class="lead-chart"><canvas id="lead-chart" role="img" aria-label="Line chart of the {{ lead.code }} payment limit for the last {{ lead.chart_labels|length }} quarters."></canvas></div>
     <a class="more" href="{{ root }}codes/{{ lead.code }}.html">Read the full record for {{ lead.code }} →</a>
   </article>
   {% else %}
-  <article class="lead"><h1>No payment limits went up this quarter.</h1></article>
+  <article class="lead"><h2 class="lead-title">No payment limits went up this quarter.</h2></article>
   {% endif %}
 
   <aside class="side">
@@ -119,15 +177,7 @@
   </div>
 </section>
 
-<h2>Explore</h2>
-<ul class="cards">
-  <li><a href="{{ root }}movers.html"><span class="card-kicker">{{ s.prior_q|quarter }} → {{ s.latest_q|quarter }}</span><span class="card-title">Movers</span><span class="card-body">The {{ top_n }} biggest increases and decreases, by percent or dollars</span></a></li>
-  <li><a href="{{ root }}changes.html"><span class="card-kicker">{{ s.latest_q|quarter }}</span><span class="card-title">New &amp; dropped</span><span class="card-body">{{ s.n_new|num }} new and {{ s.n_dropped|num }} dropped codes</span></a></li>
-  {% if has_groups %}<li><a href="{{ root }}biosimilars.html"><span class="card-kicker">Markets</span><span class="card-title">Biosimilars</span><span class="card-body">Prices, Medicare spending, market share and state maps for each biosimilar market</span></a></li>{% endif %}
-  <li><a href="{{ root }}search.html"><span class="card-kicker">{{ n_codes_all|num }} codes</span><span class="card-title">All codes</span><span class="card-body">Every code’s payment limit history</span></a></li>
-  <li><a href="{{ root }}downloads.html"><span class="card-kicker">CSV</span><span class="card-title">Downloads</span><span class="card-body">The full history as one file</span></a></li>
-  <li><a href="{{ root }}about.html"><span class="card-kicker">Method</span><span class="card-title">About</span><span class="card-body">Where the data comes from and what it means</span></a></li>
-</ul>
+</section>
 {% endblock %}
 {% block scripts %}
 {% if lead %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros.html" import pct_toggle, pct_both, export_buttons %}
 {% block content %}
 <p class="group-links">
   {% for o in groups %}<a href="{{ root }}biosimilars/{{ o.slug }}.html"{% if o.slug == g.slug %} aria-current="page"{% endif %}>{{ o.molecule }}</a>{% endfor %}
@@ -12,12 +13,14 @@
     {% else %}
     <h1>{{ g.molecule }}: {{ g.ref.name }} and {{ g.bios|length }} biosimilar{{ "s" if g.bios|length > 1 }}</h1>
     {% endif %}
-    <p class="dek">{{ g.bios|length }} biosimilar{{ "s" if g.bios|length > 1 }} bill against {{ g.ref.name }} ({{ g.ref.code }}).
-    {% if g.avg_vs_ref is not none %}On average they are paid {{ g.avg_vs_ref|arrow_percent }} relative to the reference product per {{ g.ref.dosage }} in {{ latest_q|quarter }}.{% endif %}</p>
+    <p class="dek">{{ g.bios|length }} biosimilar{{ "s" if g.bios|length > 1 }} bill{{ "s" if g.bios|length == 1 }} against {{ g.ref.name }} ({{ g.ref.code }}).
+    {% if g.related %}Also shown: {{ g.related|map(attribute="name")|join(", ") }}, {{ "a related product" if g.related|length == 1 else "related products" }} that {{ "is" if g.related|length == 1 else "are" }} not {{ "a biosimilar" if g.related|length == 1 else "biosimilars" }}.{% endif %}
+    {% if g.avg_qoq is not none %} <span class="pct-qoq">From {{ prior_q|quarter }} to {{ latest_q|quarter }}, the biosimilars’ payment limits changed by {{ g.avg_qoq|arrow_percent }} on average{% if g.ref.qoq is not none %} and {{ g.ref.name }}’s by {{ g.ref.qoq|arrow_percent }}{% endif %}.</span>{% endif %}
+    {% if g.avg_vs_ref is not none %} <span class="pct-ref">On average they are paid {{ g.avg_vs_ref|arrow_percent }} relative to the reference product per {{ g.ref.dosage }} in {{ latest_q|quarter }}.</span>{% endif %}</p>
     <div class="chart"><canvas id="group-chart" role="img" aria-label="Payment limits for {{ g.ref.name }} and its biosimilars over the last {{ chart_labels|length }} quarters. The same {{ latest_q|quarter }} figures are listed beside the chart."></canvas></div>
     <ul class="legend">
       <li><span class="swatch" style="background:var(--color-ink);height:5px"></span>{{ g.ref.name }} (reference)</li>
-      {% for b in g.bios %}<li><span class="swatch" style="background:var({{ b.color_var }})"></span>{{ b.name }}</li>{% endfor %}
+      {% for b in g.bios + g.related %}<li><span class="swatch" style="background:var({{ b.color_var }})"></span>{{ b.name }}{% if b.role == "related" %} (related, not a biosimilar){% endif %}</li>{% endfor %}
     </ul>
     <span class="chart-caption">Payment limit per {{ g.ref.dosage }}, last {{ chart_labels|length }} quarters. Reference product as the thick navy line, biosimilars in teal and other colors.</span>
   </article>
@@ -25,15 +28,14 @@
   <aside class="side">
     <div>
       <h2>Per {{ g.ref.dosage }}, {{ latest_q|quarter }}</h2>
+      {{ pct_toggle() }}
       <ul class="mover-list">
-        {% for e in [g.ref] + g.bios %}
+        {% for e in g.members %}
         <li><a href="{{ root }}codes/{{ e.code }}.html">
-          <span><span class="name">{{ e.name }}</span><span class="sub">{{ e.code }} · {{ "Reference product" if e.role == "reference" else "Biosimilar" }}</span></span>
+          <span><span class="name">{{ e.name }}</span><span class="sub">{{ e.code }} · {{ {"reference": "Reference product", "biosimilar": "Biosimilar", "related": "Related product, not a biosimilar"}[e.role] }}</span></span>
           <span style="display:grid;justify-items:end">
             <span class="name">{{ e.limit|money }}</span>
-            {% if e.role == "reference" %}<span class="sub">Reference</span>
-            {% elif e.vs_ref is none %}<span class="sub">not compared</span>
-            {% else %}<span class="sub {{ 'up' if e.vs_ref > 0 else 'down' if e.vs_ref < 0 else '' }}">{{ e.vs_ref|arrow_percent }}</span>{% endif %}
+            <span class="sub">{{ pct_both(e.qoq, e.vs_ref, "Reference" if e.role == "reference" else "Not a biosimilar" if e.role == "related" else ("not compared" if e.vs_ref is none else none)) }}</span>
           </span>
         </a></li>
         {% endfor %}
@@ -43,18 +45,19 @@
 </div>
 
 <h2>All products</h2>
+{{ pct_toggle() }}
 <div class="table-wrap">
 <table class="stack">
-  <thead><tr><th>Product</th><th>Code</th><th>CMS description</th><th class="num">Per {{ g.ref.dosage }}</th><th class="num">vs. reference</th><th>CMS 8% add-on note</th><th>{{ chart_labels|length }} quarters</th></tr></thead>
+  <thead><tr><th>Product</th><th>Code</th><th>CMS description</th><th class="num">Per {{ g.ref.dosage }}</th><th class="num"><span class="pct-qoq">vs. {{ prior_q|quarter }}</span><span class="pct-ref">vs. reference</span></th><th>CMS 8% add-on note</th><th>{{ chart_labels|length }} quarters</th></tr></thead>
   <tbody>
-  {% for e in [g.ref] + g.bios %}
+  {% for e in g.members %}
     <tr>
-      <td data-label="Product"><a class="name" href="{{ root }}codes/{{ e.code }}.html">{{ e.name }}</a></td>
+      <td data-label="Product"><a class="name" href="{{ root }}codes/{{ e.code }}.html">{{ e.name }}</a>{% if e.role == "related" %} <span class="tag">related</span>{% endif %}</td>
       <td data-label="Code" class="code"><a href="{{ root }}codes/{{ e.code }}.html">{{ e.code }}</a></td>
       <td data-label="CMS description" class="muted">{{ e.description }}</td>
       <td data-label="Per {{ g.ref.dosage }}" class="num strong">{{ e.limit|money }}</td>
-      <td data-label="vs. reference" class="num {% if e.vs_ref is not none %}{{ 'up' if e.vs_ref > 0 else 'down' if e.vs_ref < 0 else '' }}{% endif %}">{% if e.role == "reference" %}Reference{% else %}{{ e.vs_ref|arrow_percent }}{% endif %}</td>
-      <td data-label="CMS 8% add-on note">{% if e.role == "reference" %}<span class="muted">–</span>{% elif e.cms_8pct %}Yes{% else %}<span class="muted">No</span>{% endif %}</td>
+      <td data-label="% change" class="num">{{ pct_both(e.qoq, e.vs_ref, "Reference" if e.role == "reference" else "Not a biosimilar" if e.role == "related" else none) }}</td>
+      <td data-label="CMS 8% add-on note">{% if e.role != "biosimilar" %}<span class="muted">–</span>{% elif e.cms_8pct %}Yes{% else %}<span class="muted">No</span>{% endif %}</td>
       <td data-label="{{ chart_labels|length }} quarters" class="spark-cell {{ 'ref' if e.role == 'reference' }}">{{ e.spark }}</td>
     </tr>
   {% endfor %}
@@ -62,7 +65,29 @@
 </table>
 </div>
 <p class="note">Payment limits are from the CMS {{ latest_q|quarter }} file. Which products are grouped together comes from the site’s biosimilar groups list
-({{ g.sources|join(", ") }}), checked by hand; it is not a CMS file. “CMS 8% add-on note” shows whether CMS’s notes say the 8% of reference product add-on was applied.</p>
+({{ g.sources|join(", ") }}), checked by hand; it is not a CMS file. “CMS 8% add-on note” shows whether CMS’s notes say the 8% of reference product add-on was applied.
+The percentage is either the change from the {{ prior_q|quarter }} payment limit (same billing unit only) or the difference from {{ g.ref.name }}’s {{ latest_q|quarter }} limit; use the switch to pick.{% if g.related %}
+Related products are other {{ g.molecule|lower }} products that are not biosimilars of {{ g.ref.name }} (for example a different strength or dosing); they are not compared with the reference or counted as biosimilars.{% endif %}</p>
+
+<h2 id="quarterly">Quarterly payment limits (ASP)</h2>
+{{ export_buttons("group-history", g.slug ~ "_quarterly_payment_limits.csv") }}
+<div class="table-wrap scroll-y">
+<table class="stack" id="group-history">
+  <thead><tr><th>Quarter</th>{% for e in g.members %}<th class="num">{{ e.name }} ({{ e.code }})</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for h in g.history %}
+    <tr>
+      <td data-label="Quarter" data-csv="{{ h.quarter }}">{{ h.quarter|quarter }}</td>
+      {% for v in h.limits %}{% set e = (g.members)[loop.index0] %}
+      <td data-label="{{ e.name }}" class="num{% if loop.first %} strong{% endif %}" data-csv="{{ v|raw }}">{% if v is not none %}{{ v|money }}{% else %}<span class="muted">–</span>{% endif %}</td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Payment limit per billing unit for every quarter in the CMS files, newest first (each code’s billing unit is on its own page). A dash means the code was not in that quarter’s file, CMS gave no payment limit,
+or the code was billed in a different unit than today. The CSV has the exact CMS values.</p>
 
 {% set m = g.market %}
 {% if m %}
@@ -103,11 +128,11 @@
     </div>
   </div>
   <ul class="legend">
-    {% for e in [g.ref] + g.bios %}<li><span class="swatch" style="background:var({{ e.color_var }});height:10px;width:10px"></span>{{ e.name }}{% if e.role == "reference" %} (reference){% endif %}</li>{% endfor %}
+    {% for e in g.members %}<li><span class="swatch" style="background:var({{ e.color_var }});height:10px;width:10px"></span>{{ e.name }}{% if e.role == "reference" %} (reference){% elif e.role == "related" %} (related){% endif %}</li>{% endfor %}
     {% if g.bios|length > 1 %}<li><span class="swatch dashed"></span>All biosimilars (share chart)</li>{% endif %}
   </ul>
   <span class="chart-caption">Medicare Part B fee-for-service spending and claims by calendar year.{% if m.years|selectattr("preliminary")|list %} Years marked “prelim.” come from CMS’s quarterly spending file and will be replaced when CMS publishes the yearly file.{% endif %}
-  Market share is each product’s percent of the group’s claims that year; claims are used because the quarterly file has no dosage units. A product with no bar for a year is not in CMS’s file for that year.</span>
+  Market share is each product’s percent of the group’s claims that year{% if g.related %}, counting {{ g.related|map(attribute="name")|join(", ") }} in the group but not as {{ "a biosimilar" if g.related|length == 1 else "biosimilars" }}{% endif %}; claims are used because the quarterly file has no dosage units. A product with no bar for a year is not in CMS’s file for that year.</span>
 
   <h3>By product</h3>
   <div class="table-wrap">
@@ -185,7 +210,7 @@
 {% endif %}
 <script>
 drawGroupChart(document.getElementById("group-chart"), {{ chart_labels|tojson }}, [
-  {% for b in g.bios %}{ label: {{ b.name|tojson }}, values: {{ b.chart_values|tojson }}, colorVar: {{ b.color_var|tojson }}, width: 1.75 },
+  {% for b in g.bios + g.related %}{ label: {{ b.name|tojson }}, values: {{ b.chart_values|tojson }}, colorVar: {{ b.color_var|tojson }}, width: 1.75{% if b.role == "related" %}, dash: true{% endif %} },
   {% endfor %}{ label: {{ g.ref.name|tojson }}, values: {{ g.ref.chart_values|tojson }}, colorVar: "--color-ink", width: 3.5 }
 ]);
 {% if g.market %}

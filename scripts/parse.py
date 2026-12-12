@@ -352,8 +352,10 @@ def read_groups(override: str | None) -> tuple[str | None, list[tuple]]:
         v = dict(zip(GROUP_COLUMNS, row))
         if not re.fullmatch(r"[A-Z0-9]{5}", v["hcpcs"]):
             problems.append(f"line {line_no}: hcpcs {v['hcpcs']!r} is not a 5-character code")
-        if v["role"].lower() not in ("reference", "biosimilar"):
-            problems.append(f"line {line_no}: role {v['role']!r} is not 'reference' or 'biosimilar'")
+        # "related": another product of the same molecule that is not a
+        # biosimilar (e.g. a high-dose version by the reference product's maker).
+        if v["role"].lower() not in ("reference", "biosimilar", "related"):
+            problems.append(f"line {line_no}: role {v['role']!r} is not 'reference', 'biosimilar' or 'related'")
         if v["verified"].lower() not in ("yes", "no", ""):
             problems.append(f"line {line_no}: verified {v['verified']!r} is not 'yes' or 'no'")
         if not v["molecule"]:
