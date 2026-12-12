@@ -1399,10 +1399,20 @@ def dataset(name: str, description: str, url: str, first_q: str, last_q: str,
     }
 
 
+def clean_path(path: str) -> str:
+    """A page's address without '.html': 'movers.html' -> 'movers',
+    'codes/J0178.html' -> 'codes/J0178', 'index.html' -> '',
+    'tools/ncr-calculator/index.html' -> 'tools/ncr-calculator/'.
+    GitHub Pages serves movers.html at /movers (scripts/preview.py does the
+    same locally), so links never need the extension."""
+    if path.endswith("index.html"):
+        return path[:-len("index.html")]
+    return path[:-len(".html")] if path.endswith(".html") else path
+
+
 def page_url(path: str) -> str:
-    """The address search engines should use: '' for the home page,
-    'tools/ncr-calculator/' for a folder's index.html."""
-    return SITE_URL + (path[:-len("index.html")] if path.endswith("index.html") else path)
+    """The address search engines should use (no '.html')."""
+    return SITE_URL + clean_path(path)
 
 
 def code_seo(p: dict, generic: str | None, source_page: str) -> dict:
@@ -1517,7 +1527,8 @@ def make_env() -> Environment:
                        md=lambda t: re.sub(r"([\\`*_\[\]])", r"\\\1", str(t)),  # Markdown-safe text
                        big_money=big_money, short_money=short_money, share=share_text, count=count,
                        short_signed_money=lambda v: sign(v) + short_money(abs(v)),
-                       raw=plain_decimal)  # exact CMS value for CSV export, e.g. '713.495'
+                       raw=plain_decimal,  # exact CMS value for CSV export, e.g. '713.495'
+                       clean=clean_path)  # page link without '.html'
     return env
 
 
@@ -1872,7 +1883,7 @@ def main() -> int:
     # a script (not JSON) so it also works when a page is opened from disk.
     # Companies come first, with their page as a fifth item.
     index = [[" ".join(t["ticker"] for t in c["tickers"]) or "Company", c["name"], "Company",
-              " ".join([c["id"]] + [t["ticker"] for t in c["tickers"]]), f"companies/{c['id']}.html"]
+              " ".join([c["id"]] + [t["ticker"] for t in c["tickers"]]), f"companies/{c['id']}"]
              for c in company_list]
     index += [[p["code"], p["name"], money(p["newest"]["payment_limit"]),
                " ".join([p["description"]] + p["other_descriptions"]

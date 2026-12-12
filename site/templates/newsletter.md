@@ -3,7 +3,7 @@
     figure comes from the same queries as the site. scripts/announce.py
     sends it to every Buttondown subscriber once the live site shows the quarter. -#}
 {%- macro row(c) -%}
-- [{{ c.code }} {{ c.name|md }}]({{ site_url }}codes/{{ c.code }}.html): {{ c.prior|money }} → {{ c.latest|money }} per {{ c.dosage }} ({{ c.pct|percent }}){% if c.maker %}, {{ c.maker.name|md }}{% endif %}
+- [{{ c.code }} {{ c.name|md }}]({{ site_url }}codes/{{ c.code }}): {{ c.prior|money }} → {{ c.latest|money }} per {{ c.dosage }} ({{ c.pct|percent }}){% if c.maker %}, {{ c.maker.name|md }}{% endif %}
 {%- endmacro -%}
 CMS posted the {{ s.latest_q|months }} Medicare Part B drug payment limits on {{ s.posted|long_date }}. They apply to services from {{ s.latest_q|effective }}.
 
@@ -27,15 +27,15 @@ Of the {{ s.compared|num }} codes in both this file and last quarter’s, **{{ s
 Change per billing unit times the code’s Medicare use in {{ effect_year }}:
 
 {% for c in (movers.effect.increases[:3] + movers.effect.decreases[:3]) %}
-- [{{ c.code }} {{ c.name|md }}]({{ site_url }}codes/{{ c.code }}.html): about {{ c.effect|short_signed_money }} a year ({{ c.pct|percent }} per {{ c.dosage }})
+- [{{ c.code }} {{ c.name|md }}]({{ site_url }}codes/{{ c.code }}): about {{ c.effect|short_signed_money }} a year ({{ c.pct|percent }} per {{ c.dosage }})
 {% endfor %}
 {% endif %}
 
 ## More on Rxcurve
 
-- [All movers]({{ site_url }}movers.html), by percent, dollars and yearly effect
-- [New and dropped codes]({{ site_url }}changes.html)
-- [Biosimilars]({{ site_url }}biosimilars.html) and the [net cost recovery calculator]({{ site_url }}tools/ncr-calculator/)
-- [Reduced coinsurance drugs]({{ site_url }}coinsurance.html)
+- [All movers]({{ site_url }}movers), by percent, dollars and yearly effect
+- [New and dropped codes]({{ site_url }}changes)
+- [Biosimilars]({{ site_url }}biosimilars) and the [net cost recovery calculator]({{ site_url }}tools/ncr-calculator/)
+- [Reduced coinsurance drugs]({{ site_url }}coinsurance)
 
 Percent rankings leave out codes whose prior limit was under {{ pct_min_prior|money }}. Payment limits are generally based on sales from about two quarters earlier ({{ sales_q|months }}). Every figure is computed from the CMS files; check the [CMS ASP pricing files]({{ source_page }}) before relying on one. Not billing or investment advice.

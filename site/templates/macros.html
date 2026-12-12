@@ -6,8 +6,8 @@
   <tbody>
   {% for r in rows %}
     <tr>
-      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}.html">{{ r.code }}</a></td>
-      <td data-label="Drug"><a class="name" href="{{ root }}codes/{{ r.code }}.html">{{ r.name }}</a>{% if r.product %}<span class="cms-desc">{{ r.description }}</span>{% endif %}</td>
+      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}">{{ r.code }}</a></td>
+      <td data-label="Drug"><a class="name" href="{{ root }}codes/{{ r.code }}">{{ r.name }}</a>{% if r.product %}<span class="cms-desc">{{ r.description }}</span>{% endif %}</td>
       <td data-label="Billing unit" class="muted">{{ r.dosage }}</td>
       <td data-label="{{ limit_heading }}" class="num strong">{{ r.limit|money }}</td>
     </tr>
@@ -39,8 +39,8 @@
     {% set dir = "up" if r.change > 0 else "down" %}
     {% if rank_by == "pct" %}{% set bar = [r.pct|abs * 3, 100]|min %}{% elif rank_by == "effect" %}{% set bar = r.effect|abs / max_effect * 100 %}{% else %}{% set bar = r.change|abs / max_change * 100 %}{% endif %}
     <tr>
-      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}.html">{{ r.code }}</a></td>
-      <td data-label="Drug"><a class="name" href="{{ root }}codes/{{ r.code }}.html">{{ r.name }}</a>{% if r.product %}<span class="cms-desc">{{ r.description }}</span>{% endif %}{% if r.maker %}<a class="maker" href="{{ root }}companies/{{ r.maker.id }}.html">{{ r.maker.name }}</a>{% endif %}</td>
+      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}">{{ r.code }}</a></td>
+      <td data-label="Drug"><a class="name" href="{{ root }}codes/{{ r.code }}">{{ r.name }}</a>{% if r.product %}<span class="cms-desc">{{ r.description }}</span>{% endif %}{% if r.maker %}<a class="maker" href="{{ root }}companies/{{ r.maker.id }}">{{ r.maker.name }}</a>{% endif %}</td>
       <td data-label="Billing unit" class="muted">{{ r.dosage }}</td>
       <td data-label="{{ s.prior_q|quarter }}" class="num muted">{{ r.prior|money }}</td>
       <td data-label="{{ s.latest_q|quarter }}" class="num strong">{{ r.latest|money }}</td>

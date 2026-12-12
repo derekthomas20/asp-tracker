@@ -14,7 +14,7 @@ biosimilar groups list, not from CMS; only entries checked by hand are shown.</p
   <tbody>
   {% for g in groups %}
     <tr>
-      <td data-label="Molecule"><a class="name" href="{{ root }}biosimilars/{{ g.slug }}.html">{{ g.molecule }}</a></td>
+      <td data-label="Molecule"><a class="name" href="{{ root }}biosimilars/{{ g.slug }}">{{ g.molecule }}</a></td>
       <td data-label="Reference product">{{ g.ref.name }} <span class="muted">{{ g.ref.code }}</span></td>
       <td data-label="Biosimilars" class="num">{{ g.bios|length }}</td>
       <td data-label="Reference" class="num">{{ pct_both(g.ref.qoq, none, g.ref.limit|money) }}</td>

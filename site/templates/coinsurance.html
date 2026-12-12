@@ -17,8 +17,8 @@ The trend lines show each code’s payment limit for the last {{ spark_quarters 
   <tbody>
   {% for r in co.rows %}
     <tr>
-      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}.html">{{ r.code }}</a></td>
-      <td data-label="Drug"><a class="name" href="{{ root }}codes/{{ r.code }}.html">{{ r.name }}</a>{% if r.product %}<span class="cms-desc">{{ r.description }}</span>{% endif %}</td>
+      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}">{{ r.code }}</a></td>
+      <td data-label="Drug"><a class="name" href="{{ root }}codes/{{ r.code }}">{{ r.name }}</a>{% if r.product %}<span class="cms-desc">{{ r.description }}</span>{% endif %}</td>
       <td data-label="Billing unit" class="muted">{{ r.dosage }}</td>
       <td data-label="Payment limit" class="num">{{ r.limit|money }}</td>
       <td data-label="{{ spark_quarters }} quarters" class="spark-cell">{{ r.spark }}</td>

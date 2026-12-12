@@ -171,6 +171,9 @@ requirements.txt     Python dependencies (keep short)
 
 - Run scripts from the repository root, e.g. `python scripts/<name>.py`.
 - Use a virtual environment in `.venv/` (already ignored by `.gitignore`).
+- Preview the built site with `python scripts/preview.py` (http://localhost:8000).
+  Links have no `.html` (`/movers`, `/codes/J0178`), as GitHub Pages serves
+  them; the plain `python -m http.server` can't follow those links.
 - Treat downloaded ZIPs as untrusted data: open them by path, never execute
   anything inside them.
 - CMS file formats change over the years (column names, header rows, file

@@ -2,7 +2,7 @@
 {% from "macros.html" import tickers %}
 {% block content %}
 {% macro change_cell(pct, label) %}<td data-label="{{ label }}" class="num {% if pct %}{{ 'up' if pct > 0 else 'down' }}{% endif %}">{{ pct|arrow_percent if pct is not none else "–" }}</td>{% endmacro %}
-{% macro drug_cell(r) %}<td data-label="Drug"><a class="name" href="{{ root }}codes/{{ r.code }}.html">{{ r.name }}</a>{% if r.product %}<span class="cms-desc">{{ r.description }}</span>{% endif %}</td>{% endmacro %}
+{% macro drug_cell(r) %}<td data-label="Drug"><a class="name" href="{{ root }}codes/{{ r.code }}">{{ r.name }}</a>{% if r.product %}<span class="cms-desc">{{ r.description }}</span>{% endif %}</td>{% endmacro %}
 
 <span class="kicker">Company · {{ tickers(c.tickers) }}</span>
 <h1>{{ c.name }}</h1>
@@ -31,7 +31,7 @@
     <li><span class="brief-k">In dollars.</span> At {{ cs.effect_year }} Medicare use, this quarter’s changes {{ "raise" if b.effect > 0 else "lower" }} Medicare payments for its drugs by about <strong>{{ b.effect|abs|short_money }} a year</strong>{% if b.n_effect < c.own|length %} (for the {{ b.n_effect }} of its {{ c.own|length }} drugs with usage data){% endif %}.</li>
     {% endif %}
     {% if b.top %}
-    <li><span class="brief-k">Biggest drug.</span> <a href="{{ root }}codes/{{ b.top.row.code }}.html">{{ b.top.row.name }}</a> is <strong>{{ b.top.share|share }}</strong> of that spending.</li>
+    <li><span class="brief-k">Biggest drug.</span> <a href="{{ root }}codes/{{ b.top.row.code }}">{{ b.top.row.name }}</a> is <strong>{{ b.top.share|share }}</strong> of that spending.</li>
     {% endif %}
     {% if b.biosimilar %}
     <li><span class="brief-k">Biosimilar competition.</span> <strong>{{ b.biosimilar.spending|big_money }}</strong> ({{ b.biosimilar.share|share }}) is for drugs that now have biosimilar rivals: {{ b.biosimilar.names|join(", ") }}{% if b.biosimilar.n > b.biosimilar.names|length %} and {{ b.biosimilar.n - b.biosimilar.names|length }} more{% endif %}.</li>
@@ -55,7 +55,7 @@
   <tbody>
   {% for r in c.own %}
     <tr>
-      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}.html">{{ r.code }}</a></td>
+      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}">{{ r.code }}</a></td>
       {{ drug_cell(r) }}
       <td data-label="Billing unit" class="muted">{{ r.dosage }}</td>
       <td data-label="{{ latest_q|quarter }} limit" class="num strong">{{ r.limit|money }}</td>
@@ -81,7 +81,7 @@
   <tbody>
   {% for r in c.shared %}
     <tr>
-      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}.html">{{ r.code }}</a></td>
+      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ r.code }}">{{ r.code }}</a></td>
       {{ drug_cell(r) }}
       <td data-label="Billing unit" class="muted">{{ r.dosage }}</td>
       <td data-label="{{ latest_q|quarter }} limit" class="num strong">{{ r.limit|money }}</td>
@@ -98,7 +98,7 @@
 {% if c.groups %}
 <h2>Biosimilar markets</h2>
 <ul class="sources">
-{% for g in c.groups %}<li><a href="{{ root }}biosimilars/{{ g.slug }}.html">{{ g.molecule }}</a></li>{% endfor %}
+{% for g in c.groups %}<li><a href="{{ root }}biosimilars/{{ g.slug }}">{{ g.molecule }}</a></li>{% endfor %}
 </ul>
 {% endif %}
 

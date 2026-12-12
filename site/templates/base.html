@@ -37,8 +37,8 @@
 <header class="masthead">
 <div class="wrap">
   <div class="masthead-top">
-    <a class="brand wordmark" href="{{ root }}index.html"><img src="{{ root }}static/logo-dark.svg" alt=""><span><span class="rx">Rx</span><span class="curve">curve</span></span></a>
-    <form class="header-search" action="{{ root }}search.html" role="search" autocomplete="off">
+    <a class="brand wordmark" href="{{ root or './' }}"><img src="{{ root }}static/logo-dark.svg" alt=""><span><span class="rx">Rx</span><span class="curve">curve</span></span></a>
+    <form class="header-search" action="{{ root }}search" role="search" autocomplete="off">
       <label for="site-q" class="skip">Search codes</label>
       <input id="site-q" name="q" type="search" placeholder="Search code or drug name"
              aria-autocomplete="list" aria-controls="site-suggest" aria-expanded="false">
@@ -52,7 +52,7 @@
     {% if latest_posted %}<span class="muted">Posted by CMS {{ latest_posted|long_date }}</span>{% endif %}
     <nav aria-label="Main">
       {% for href, label in nav %}
-      <a href="{{ root }}{{ href }}"{% if href == current_page %} aria-current="page"{% endif %}>{{ label }}</a>
+      <a href="{{ (root ~ href|clean) or './' }}"{% if href == current_page %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
   </div>
@@ -85,10 +85,10 @@
 </section>
 <footer class="site-footer">
   <div class="wrap">
-    <a class="site-footer-brand wordmark" href="{{ root }}index.html"><img class="logo-on-light" src="{{ root }}static/logo.svg" alt=""><img class="logo-on-dark" src="{{ root }}static/logo-dark.svg" alt=""><span><span class="rx">Rx</span><span class="curve">curve</span></span></a>
+    <a class="site-footer-brand wordmark" href="{{ root or './' }}"><img class="logo-on-light" src="{{ root }}static/logo.svg" alt=""><img class="logo-on-dark" src="{{ root }}static/logo-dark.svg" alt=""><span><span class="rx">Rx</span><span class="curve">curve</span></span></a>
     <p>Rxcurve is built from the <a href="{{ source_page }}">CMS Medicare Part B ASP pricing files</a>. Latest quarter: {{ latest_q|quarter }}.
-    Not affiliated with CMS. Listing in the file does not mean Medicare covers a drug. <a href="{{ root }}about.html">About this data</a>{% if site.show_owner %} · <a href="{{ root }}about.html#contact">Contact</a>{% endif %}
-    · <a href="{{ root }}terms.html">Terms and privacy</a>{% if site.buttondown_username %} · <a href="{{ root }}pro.html">Rxcurve Pro</a>{% endif %}</p>
+    Not affiliated with CMS. Listing in the file does not mean Medicare covers a drug. <a href="{{ root }}about">About this data</a>{% if site.show_owner %} · <a href="{{ root }}about#contact">Contact</a>{% endif %}
+    · <a href="{{ root }}terms">Terms and privacy</a>{% if site.buttondown_username %} · <a href="{{ root }}pro">Rxcurve Pro</a>{% endif %}</p>
   </div>
 </footer>
 <script src="{{ root }}search-index.js" defer></script>
@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", function () {
     hits.forEach(function (r) {
       var li = document.createElement("li");
       var a = document.createElement("a");
-      a.href = root + (r[4] || "codes/" + r[0] + ".html");  // companies carry their own page
+      a.href = root + (r[4] || "codes/" + r[0]);  // companies carry their own page
       a.setAttribute("role", "option");
       [["code", r[0]], ["name", r[1]], ["price", r[2]]].forEach(function (p) {
         var s = document.createElement("span"); s.className = p[0]; s.textContent = p[1]; a.appendChild(s);

@@ -26,7 +26,7 @@ with bigger-selling drugs counting more. Open a company for a plain-language sum
 </div>
 {% macro company_cells(c, mostly_shared) %}
     {% set t = c.brief.price_trend %}
-      <td data-label="Company" data-sort="{{ c.name }}"><a class="name" href="{{ root }}companies/{{ c.id }}.html">{{ c.name }}</a></td>
+      <td data-label="Company" data-sort="{{ c.name }}"><a class="name" href="{{ root }}companies/{{ c.id }}">{{ c.name }}</a></td>
       <td data-label="Tickers" class="muted" data-sort="{{ c.tickers|map(attribute='ticker')|join(' ') }}">{{ tickers(c.tickers) }}</td>
       <td data-label="{{ 'Own codes' if mostly_shared else 'Medicare spending' }}" class="num{{ '' if mostly_shared else ' strong' }}" data-sort="{{ c.spending if c.spending is not none else '' }}">{{ c.spending|short_money if c.spending is not none else "–" }}</td>
       {% if mostly_shared %}

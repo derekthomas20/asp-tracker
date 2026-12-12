@@ -9,7 +9,7 @@
     <h1>{{ p.name }}</h1>
     {% if p.product %}<p class="cms-desc">CMS description: {{ p.description }}</p>{% endif %}
     <p class="watch-row" hidden><button type="button" class="watch" id="watch" aria-pressed="false"><span class="star" aria-hidden="true">☆</span> <span class="watch-label">Watch this code</span></button>
-      <a href="{{ root }}watchlist.html">My codes</a></p>
+      <a href="{{ root }}watchlist">My codes</a></p>
     {% if p.products %}
     <p class="dek">Products billed under this code include {{ p.products|map(attribute="drug_name")|reject("none")|unique|list|join(", ") }}.</p>
     {% endif %}
@@ -51,19 +51,19 @@
       <span class="kicker" style="margin:0">Reduced coinsurance</span>
       <span class="reduced-line">Patient coinsurance is {{ p.reduced.co|plain_percent }} instead of the usual {{ co_usual|plain_percent }} this quarter{% if p.reduced.saves is not none %},
       {{ p.reduced.saves|cents }} less per {{ p.dosage }} for the patient{% endif %}.
-      <a href="{{ root }}coinsurance.html">All reduced-coinsurance drugs</a></span>
+      <a href="{{ root }}coinsurance">All reduced-coinsurance drugs</a></span>
     </div>
     {% endif %}
     {% if p.makers %}
     <div class="fact">
       <span class="label">{{ "Made by" if p.makers|length == 1 and not p.n_unknown_makers else "Made by several companies" }}</span>
-      <span class="makers">{% for m in p.makers %}<a href="{{ root }}companies/{{ m.id }}.html">{{ m.name }}</a>{% if m.tickers %} <span class="muted">{{ m.tickers|map(attribute="ticker")|join(" / ") }}</span>{% endif %}{{ ", " if not loop.last }}{% endfor %}{% if p.n_unknown_makers %}, <span class="muted">{{ p.n_unknown_makers }} other labeler{{ "s" if p.n_unknown_makers > 1 }}</span>{% endif %}</span>
+      <span class="makers">{% for m in p.makers %}<a href="{{ root }}companies/{{ m.id }}">{{ m.name }}</a>{% if m.tickers %} <span class="muted">{{ m.tickers|map(attribute="ticker")|join(" / ") }}</span>{% endif %}{{ ", " if not loop.last }}{% endfor %}{% if p.n_unknown_makers %}, <span class="muted">{{ p.n_unknown_makers }} other labeler{{ "s" if p.n_unknown_makers > 1 }}</span>{% endif %}</span>
     </div>
     {% endif %}
     {% if p.group %}
     <div class="fact">
       <span class="kicker" style="margin:0">Biosimilar market</span>
-      <a class="more" style="font-size:19px;line-height:1.3" href="{{ root }}biosimilars/{{ p.group.slug }}.html">{% if p.group.ref.code != p.code and p.code in p.group.related|map(attribute="code")|list %}Compare with {{ p.group.ref.name }} and {{ p.group.molecule|lower }} biosimilars{% elif p.group.ref.code == p.code %}Compare with {{ p.group.bios|length }} {{ p.group.molecule|lower }} biosimilar{{ "s" if p.group.bios|length > 1 }}{% else %}Compare with {{ p.group.ref.name }} and other {{ p.group.molecule|lower }} biosimilars{% endif %} →</a>
+      <a class="more" style="font-size:19px;line-height:1.3" href="{{ root }}biosimilars/{{ p.group.slug }}">{% if p.group.ref.code != p.code and p.code in p.group.related|map(attribute="code")|list %}Compare with {{ p.group.ref.name }} and {{ p.group.molecule|lower }} biosimilars{% elif p.group.ref.code == p.code %}Compare with {{ p.group.bios|length }} {{ p.group.molecule|lower }} biosimilar{{ "s" if p.group.bios|length > 1 }}{% else %}Compare with {{ p.group.ref.name }} and other {{ p.group.molecule|lower }} biosimilars{% endif %} →</a>
     </div>
     {% endif %}
     {% if p.other_descriptions %}

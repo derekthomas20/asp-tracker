@@ -2,7 +2,7 @@
 {% from "macros.html" import pct_toggle, pct_both, export_buttons %}
 {% block content %}
 <p class="group-links">
-  {% for o in groups %}<a href="{{ root }}biosimilars/{{ o.slug }}.html"{% if o.slug == g.slug %} aria-current="page"{% endif %}>{{ o.molecule }}</a>{% endfor %}
+  {% for o in groups %}<a href="{{ root }}biosimilars/{{ o.slug }}"{% if o.slug == g.slug %} aria-current="page"{% endif %}>{{ o.molecule }}</a>{% endfor %}
 </p>
 
 <div class="front">
@@ -31,7 +31,7 @@
       {{ pct_toggle() }}
       <ul class="mover-list">
         {% for e in g.members %}
-        <li><a href="{{ root }}codes/{{ e.code }}.html">
+        <li><a href="{{ root }}codes/{{ e.code }}">
           <span><span class="name">{{ e.name }}</span><span class="sub">{{ e.code }} · {{ {"reference": "Reference product", "biosimilar": "Biosimilar", "related": "Related product, not a biosimilar"}[e.role] }}</span></span>
           <span style="display:grid;justify-items:end">
             <span class="name">{{ e.limit|money }}</span>
@@ -52,8 +52,8 @@
   <tbody>
   {% for e in g.members %}
     <tr>
-      <td data-label="Product"><a class="name" href="{{ root }}codes/{{ e.code }}.html">{{ e.name }}</a>{% if e.role == "related" %} <span class="tag">related</span>{% endif %}</td>
-      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ e.code }}.html">{{ e.code }}</a></td>
+      <td data-label="Product"><a class="name" href="{{ root }}codes/{{ e.code }}">{{ e.name }}</a>{% if e.role == "related" %} <span class="tag">related</span>{% endif %}</td>
+      <td data-label="Code" class="code"><a href="{{ root }}codes/{{ e.code }}">{{ e.code }}</a></td>
       <td data-label="CMS description" class="muted">{{ e.description }}</td>
       <td data-label="Per {{ g.ref.dosage }}" class="num strong">{{ e.limit|money }}</td>
       <td data-label="% change" class="num">{{ pct_both(e.qoq, e.vs_ref, "Reference" if e.role == "reference" else "Not a biosimilar" if e.role == "related" else none) }}</td>
@@ -147,7 +147,7 @@ or the code was billed in a different unit than today. The CSV has the exact CMS
     <tbody>
     {% for e in m.products %}
       <tr>
-        <td data-label="Product"><a class="name" href="{{ root }}codes/{{ e.code }}.html">{{ e.name }}</a> <span class="muted">{{ e.code }}</span></td>
+        <td data-label="Product"><a class="name" href="{{ root }}codes/{{ e.code }}">{{ e.name }}</a> <span class="muted">{{ e.code }}</span></td>
         {% if m.final %}
         <td data-label="Spending {{ m.final.year }}" class="num">{{ e.final.spending|money if e.final else "–" }}</td>
         <td data-label="Units {{ m.final.year }}" class="num">{{ e.final.units|count if e.final else "–" }}</td>
