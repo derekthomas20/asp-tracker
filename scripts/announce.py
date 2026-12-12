@@ -129,9 +129,9 @@ def body(files: list[dict], owner: str | None, late: bool) -> str:
         "Pages to look at:",
         "",
         f"- [Home]({SITE_URL}): the latest quarter at a glance",
-        f"- [Movers]({SITE_URL}movers.html): biggest payment limit increases and decreases",
-        f"- [New & dropped]({SITE_URL}changes.html): codes added to or removed from the file",
-        f"- [Biosimilars]({SITE_URL}biosimilars.html)",
+        f"- [Movers]({SITE_URL}movers): biggest payment limit increases and decreases",
+        f"- [New & dropped]({SITE_URL}changes): codes added to or removed from the file",
+        f"- [Biosimilars]({SITE_URL}biosimilars)",
     ]
     if any(e["version"] > 1 for e in files):
         lines += ["", "A revised file replaces the earlier version as the current one; the earlier "
@@ -158,11 +158,16 @@ def site_shows(quarter: str) -> bool:
     return False
 
 
-def buttondown(api_key: str, method: str, url: str, payload: dict | None = None) -> dict:
+def buttondown(api_key: str, method: str, url: str, payload: dict | None = None, send: bool = False) -> dict:
+    headers = {"Authorization": f"Token {api_key}", "Content-Type": "application/json",
+               "User-Agent": "rxcurve announce.py"}
+    if send:
+        # Buttondown refuses to create an email that sends straight away
+        # (status "about_to_send") without this confirmation header.
+        headers["X-Buttondown-Live-Dangerously"] = "true"
     req = urllib.request.Request(
         url, method=method, data=json.dumps(payload).encode("utf-8") if payload is not None else None,
-        headers={"Authorization": f"Token {api_key}", "Content-Type": "application/json",
-                 "User-Agent": "rxcurve announce.py"})
+        headers=headers)
     with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
         return json.loads(resp.read())
 
@@ -219,7 +224,7 @@ def send_newsletter(quarter: str, record: dict, dry_run: bool) -> tuple[str, boo
     try:
         # "about_to_send" sends the email to every subscriber straight away.
         sent = buttondown(api_key, "POST", API_URL,
-                          {"subject": letter["subject"], "body": letter["body"], "status": "about_to_send"})
+                          {"subject": letter["subject"], "body": letter["body"], "status": "about_to_send"}, send=True)
     except urllib.error.HTTPError as err:
         detail = err.read().decode("utf-8", "replace")[:500]
         return (f"**Sending the newsletter failed** (Buttondown said HTTP {err.code}: {detail}). "
