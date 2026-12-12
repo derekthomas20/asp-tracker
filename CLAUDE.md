@@ -73,7 +73,14 @@ data/
                      code, patterns for each company's names in the CMS
                      crosswalk, and stock tickers (US and home market).
                      No numbers. Checked weekly by companies_report.py
+  announced.json     What scripts/announce.py has already announced: CMS
+                     files (GitHub notice issue) and quarters whose
+                     newsletter went out. Committed by the workflow; remove
+                     an entry by hand only to announce or send it again
 scripts/             Python scripts: download, load, build site
+google_apps_script/  The one non-Python piece: a Google Apps Script pasted
+                     into the biosimilar_groups sheet so scripts/sync_groups.py
+                     can append new biosimilars (setup steps in the file)
 site/                Website source: Jinja2 templates in site/templates/,
                      the stylesheet site/style.css and site/charts.js, and
                      the Rxcurve logo and favicons in site/static/ (PNGs drawn
@@ -110,6 +117,15 @@ requirements.txt     Python dependencies (keep short)
    snapshot in `reference/biosimilar_groups/` only when its contents change.
    The sheet only says which codes belong together; it holds no prices, and
    only rows marked `verified = yes` are published.
+   `scripts/sync_groups.py` (after `parse.py`) adds biosimilars that are in
+   the latest CMS file but not in the sheet: verified = yes when the CMS
+   descriptor names a molecule that already has one verified reference
+   product billed in the same unit, else verified = no with molecule
+   "To check" (or the new molecule) for the owner to fill in.
+   Each row's `role` is `reference`, `biosimilar` or `related`. A related
+   product (e.g. Eylea HD, a high-dose version by the reference product's
+   maker) is shown on the market page but never compared with the
+   reference product or counted as a biosimilar.
    `scripts/fetch_cms_data.py` reads the data.cms.gov catalog
    (https://data.cms.gov/data.json) and downloads new or revised CSVs for
    four usage datasets: Part B Spending by Drug (yearly), Quarterly Part B
@@ -174,10 +190,11 @@ pip install -r requirements.txt
 
 `.github/workflows/update-site.yml` runs in full every Monday (09:17 UTC)
 and when started by hand from the repository's **Actions** tab ("Run
-workflow"). Every day at 22:17 UTC it also runs a short check: only
-`scripts/scrape.py`, and only when that finds a new or revised ASP file does
-it rebuild, publish and open the `new-cms-file` issue (steps 4 below). The
-full run:
+workflow"), and `deploy.yml` starts it when something is still to announce.
+Every day at 22:17 UTC it also runs a short check: only `scripts/scrape.py`,
+and only when that finds a new or revised ASP file, or `data/announced.json`
+shows files an earlier run downloaded but never announced, does it rebuild,
+publish and announce (step 4 below). The full run:
 
 1. Installs Python and `requirements.txt` on a fresh Linux machine.
 2. Runs `scripts/scrape.py`, `scripts/fetch_cms_data.py`,
@@ -189,34 +206,45 @@ full run:
    It stops before committing if any existing file in `raw/`,
    `reference/biosimilar_groups/` or `reference/company_sources/` would be
    changed or deleted.
-4. Runs `scripts/parse.py` and `scripts/build_site.py`, then publishes
-   `public/` to GitHub Pages with the official Pages actions. If
-   `scrape.py` added any CMS file, `scripts/new_files_report.py` writes a
-   notice and the workflow opens an issue labelled `new-cms-file` that
-   @mentions the owner (so GitHub emails them). For a new quarter,
-   `scripts/newsletter_draft.py` saves the newsletter `build_site.py`
-   wrote (`build/newsletter.json`, from `site/templates/newsletter.md`) to
-   Buttondown as a **draft** and comments on the issue. It always asks for
-   status `draft` and stops if Buttondown answers otherwise; the owner
-   reads the draft and presses Send. Needs the repository secret
-   `BUTTONDOWN_API_KEY`; without it the comment holds the email text.
-   No email is ever sent to subscribers automatically.
+4. Runs `scripts/parse.py`, then `scripts/sync_groups.py` (new
+   biosimilars into the sheet through the Apps Script; if it added any,
+   `fetch_groups.py` and `parse.py` run again), then `scripts/build_site.py`,
+   and publishes `public/` to GitHub Pages with the official Pages actions.
+   Then `scripts/announce.py` announces every CMS file not yet in
+   `data/announced.json`: the workflow opens an issue labelled
+   `new-cms-file` that @mentions the owner (so GitHub emails them), with
+   any new biosimilars listed. For a new quarter it also **sends** the
+   newsletter `build_site.py` wrote (`build/newsletter.json`, from
+   `site/templates/newsletter.md`) to every Buttondown subscriber, once,
+   and only after the live site shows that quarter (base.html's
+   `rxcurve-quarter` meta tag). Revised files for past quarters send no
+   newsletter. Finally it commits the new sheet snapshot and
+   `data/announced.json`. Needs the repository secrets
+   `BUTTONDOWN_API_KEY` (without it the issue holds the email text) and
+   `GROUPS_SHEET_WEBHOOK` / `GROUPS_SHEET_TOKEN` (without them the issue
+   lists the sheet rows to paste in).
 5. Runs `scripts/companies_report.py` and opens, updates or closes the
    "Company mapping needs review" issue (label `company-review`). The
    issue gets a comment, which GitHub emails, only when its list changes.
 
 If a download step fails, files already saved are still committed and the
-site is still rebuilt from them; the run is then marked failed (red X) so
-GitHub emails the owner. Pull before working locally after a run has added
+site is still rebuilt from them; the run is then marked failed (red X). Any
+failure (including a loader that stops on a changed CMS format) opens an
+issue labelled `update-failed` that @mentions the owner, or comments on the
+open one, so GitHub emails them that day. Files downloaded by a failed run
+are announced, and the newsletter sent, by the first run that succeeds
+after the fix. Pull before working locally after a run has added
 files (`git pull`).
 
 `.github/workflows/deploy.yml` runs on every push to `main`, and can be
 started by hand from the **Actions** tab ("Deploy site" → "Run workflow")
 if a push ever fails to start it. It downloads
 nothing: it rebuilds `data/asp.duckdb` from `raw/` with `scripts/parse.py`,
-runs `scripts/build_site.py`, and publishes `public/` to GitHub Pages. (The
-weekly workflow's own commits don't trigger it; that workflow publishes the
-site itself.)
+runs `scripts/build_site.py`, and publishes `public/` to GitHub Pages. If
+`announce.py --check` shows anything not yet announced (as after a pushed
+loader fix), it starts `update-site.yml` to announce it. (The update
+workflow's own commits don't trigger it; that workflow publishes the site
+itself.)
 
 `.gitattributes` keeps `raw/` and `reference/biosimilar_groups/` byte-for-byte
 (no line-ending conversion), so their SHA-256 hashes match the manifests on
@@ -225,6 +253,9 @@ both Windows and the Linux runner.
 One-time setup: repository **Settings → Pages → Build and deployment →
 Source: GitHub Actions**, and **Settings → Secrets and variables →
 Actions → Variables → New repository variable** named `SEC_CONTACT_EMAIL`
-holding the contact email SEC requires. GitHub pauses scheduled workflows in a repository
+holding the contact email SEC requires. Repository **secrets**:
+`BUTTONDOWN_API_KEY` (Buttondown > Settings > API) and, after setting up
+`google_apps_script/biosimilar_groups_webhook.gs`, `GROUPS_SHEET_WEBHOOK`
+and `GROUPS_SHEET_TOKEN`. GitHub pauses scheduled workflows in a repository
 with no activity for 60 days; re-enable it from the Actions tab if that
 happens.

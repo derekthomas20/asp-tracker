@@ -1,7 +1,7 @@
-{#- The newsletter draft for a new quarter's payment limits (Markdown, for
+{#- The newsletter for a new quarter's payment limits (Markdown, for
     Buttondown). Rendered by build_site.py into build/newsletter.json; every
-    figure comes from the same queries as the site. scripts/newsletter_draft.py
-    saves it to Buttondown as a draft only, for the owner to read and send. -#}
+    figure comes from the same queries as the site. scripts/announce.py
+    sends it to every Buttondown subscriber once the live site shows the quarter. -#}
 {%- macro row(c) -%}
 - [{{ c.code }} {{ c.name|md }}]({{ site_url }}codes/{{ c.code }}.html): {{ c.prior|money }} → {{ c.latest|money }} per {{ c.dosage }} ({{ c.pct|percent }}){% if c.maker %}, {{ c.maker.name|md }}{% endif %}
 {%- endmacro -%}

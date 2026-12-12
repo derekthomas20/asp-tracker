@@ -1,9 +1,11 @@
 # Check CMS and the biosimilar_groups sheet for new files, save them to the
 # repository, then rebuild the website and publish it on GitHub Pages.
 #
-# Full run every Monday, and whenever you press "Run workflow" on the Actions
-# tab. Every evening it also checks CMS alone for a new or revised ASP file,
-# and rebuilds and publishes the site only when it finds one.
+# Full run every Monday, whenever you press "Run workflow" on the Actions
+# tab, and when deploy.yml finds something still to announce. Every evening
+# it also checks CMS alone for a new or revised ASP file, and rebuilds and
+# publishes the site only when it finds one (or when an earlier run's files
+# were never announced).
 # See "Automatic updates (GitHub Actions)" in CLAUDE.md.
 
 name: Update data and publish site
@@ -54,7 +56,7 @@ jobs:
             echo "full=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # Kept so new_files_report.py can tell which CMS files this run added.
+      # Kept so the daily check can tell whether scrape.py added a file.
       - name: Remember which CMS files we already have
         run: cp data/manifest.json "$RUNNER_TEMP/manifest-before.json"
 
@@ -112,11 +114,18 @@ jobs:
           git commit -m "Add new source files (automatic update)"
           git push origin HEAD:main
 
-      # A daily check that found nothing new stops here.
+      # A daily check stops here unless it found a new CMS file, or an earlier
+      # run downloaded one but never announced it (for example because the
+      # build failed then; data/announced.json records what was announced).
       - name: Anything to publish?
         id: publish
         run: |
-          if [ "${{ steps.mode.outputs.full }}" = true ] || ! cmp -s data/manifest.json "$RUNNER_TEMP/manifest-before.json"; then
+          set +e
+          python scripts/announce.py --check
+          owed=$?
+          set -e
+          if [ "$owed" -ne 0 ] && [ "$owed" -ne 10 ]; then exit "$owed"; fi
+          if [ "${{ steps.mode.outputs.full }}" = true ] || [ "$owed" -eq 10 ] || ! cmp -s data/manifest.json "$RUNNER_TEMP/manifest-before.json"; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
             echo "go=false" >> "$GITHUB_OUTPUT"
@@ -126,6 +135,27 @@ jobs:
       - name: Build the database
         if: steps.publish.outputs.go == 'true'
         run: python scripts/parse.py
+
+      # Biosimilars in the latest CMS file that the biosimilar_groups sheet
+      # doesn't have yet are added to the sheet (through the Apps Script in
+      # google_apps_script/), then the sheet is downloaded again so this
+      # build already includes them. GROUPS_SHEET_WEBHOOK and
+      # GROUPS_SHEET_TOKEN are repository secrets; without them the rows are
+      # listed in the notice issue instead.
+      - name: Add new biosimilars to the groups sheet
+        id: sync
+        if: steps.publish.outputs.go == 'true'
+        continue-on-error: true
+        env:
+          GROUPS_SHEET_WEBHOOK: ${{ secrets.GROUPS_SHEET_WEBHOOK }}
+          GROUPS_SHEET_TOKEN: ${{ secrets.GROUPS_SHEET_TOKEN }}
+        run: |
+          python scripts/sync_groups.py --note-file groups_note.md > sync.log
+          cat sync.log
+          if grep -q '^added=[1-9]' sync.log; then
+            python scripts/fetch_groups.py
+            python scripts/parse.py
+          fi
 
       - name: Build the website
         if: steps.publish.outputs.go == 'true'
@@ -146,14 +176,15 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-      # When CMS posted a new or revised ASP pricing file, open an issue
-      # (labelled new-cms-file) that @mentions the owner, so GitHub emails
-      # them. For a new quarter, newsletter_draft.py also saves the newsletter
-      # in Buttondown as a DRAFT (never sent) and says so in a comment on the
-      # issue. Runs after the site is published, so its links show the new
-      # figures. BUTTONDOWN_API_KEY is a repository secret (Settings > Secrets
-      # and variables > Actions); without it the comment holds the email text.
-      - name: Tell the owner about new CMS files
+      # Announces every CMS file not yet in data/announced.json: a GitHub
+      # issue (labelled new-cms-file) that @mentions the owner, so GitHub
+      # emails them. For a new quarter, announce.py also SENDS the newsletter
+      # to every Buttondown subscriber, once, after checking that the live
+      # site shows that quarter. BUTTONDOWN_API_KEY is a repository secret
+      # (Settings > Secrets and variables > Actions); without it the issue
+      # holds the email text instead. New biosimilars added to the sheet are
+      # listed in the same issue.
+      - name: Announce new CMS files and send the newsletter
         if: steps.publish.outputs.go == 'true'
         id: newfiles
         continue-on-error: true
@@ -161,19 +192,51 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
         run: |
-          python scripts/new_files_report.py --before "$RUNNER_TEMP/manifest-before.json" \
-            --title-file new_files_title.txt --body-file new_files.md --owner "${{ github.repository_owner }}"
-          if [ -s new_files.md ]; then
-            gh label create new-cms-file --color 0E8A16 --description "CMS posted a new pricing file: time for the newsletter" --force
-            issue=$(gh issue create --title "$(cat new_files_title.txt)" --label new-cms-file --body-file new_files.md)
-            draft_ok=yes
-            python scripts/newsletter_draft.py --before "$RUNNER_TEMP/manifest-before.json" \
-              --note-file newsletter_note.md || draft_ok=no
-            if [ -s newsletter_note.md ]; then
-              gh issue comment "$issue" --body-file newsletter_note.md
+          set +e
+          python scripts/announce.py --title-file new_files_title.txt --body-file new_files.md \
+            --owner "${{ github.repository_owner }}"
+          status=$?
+          set -e
+          label=new-cms-file
+          if [ -s groups_note.md ]; then
+            if [ -s new_files.md ]; then
+              printf '\n' >> new_files.md
+              cat groups_note.md >> new_files.md
+            else
+              label=biosimilar-groups
+              echo "New biosimilars for the groups sheet" > new_files_title.txt
+              { echo "@${{ github.repository_owner }}"; echo; cat groups_note.md; } > new_files.md
             fi
-            [ "$draft_ok" = yes ]
           fi
+          if [ -s new_files.md ]; then
+            gh label create "$label" --color 0E8A16 --description "Automatic update: new CMS files or biosimilars" --force
+            gh issue create --title "$(cat new_files_title.txt)" --label "$label" --body-file new_files.md
+          fi
+          exit "$status"
+
+      # Saves what this run changed after publishing: the new sheet snapshot
+      # (if biosimilars were added) and data/announced.json, so nothing is
+      # announced or sent twice. Runs even if announcing failed part-way.
+      - name: Commit the sheet snapshot and announcement record
+        if: always() && steps.publish.outputs.go == 'true'
+        run: |
+          git add reference/biosimilar_groups reference/manifest.json data/announced.json
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          changed=$(git diff --cached --name-status --no-renames -- reference/biosimilar_groups | grep -v '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "STOPPED: these existing files would be changed or deleted:"
+            echo "$changed"
+            exit 1
+          fi
+          git diff --cached --name-status
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Record announcements and sheet snapshot (automatic update)"
+          git pull --rebase origin main
+          git push origin HEAD:main
 
       # Lists labeler codes FDA/GLEIF can't confirm, ticker problems and
       # unassigned labelers. Never blocks publishing the site.
@@ -214,9 +277,10 @@ jobs:
           fi
 
       - name: Report download problems
-        if: steps.scrape.outcome == 'failure' || steps.cmsdata.outcome == 'failure' || steps.groups.outcome == 'failure' || steps.companysources.outcome == 'failure' || steps.companies.outcome == 'failure' || steps.newfiles.outcome == 'failure'
+        if: steps.scrape.outcome == 'failure' || steps.cmsdata.outcome == 'failure' || steps.groups.outcome == 'failure' || steps.companysources.outcome == 'failure' || steps.companies.outcome == 'failure' || steps.newfiles.outcome == 'failure' || steps.sync.outcome == 'failure'
         run: |
-          echo "new CMS file notice: ${{ steps.newfiles.outcome }}"
+          echo "new CMS file notice / newsletter: ${{ steps.newfiles.outcome }}"
+          echo "sync_groups.py: ${{ steps.sync.outcome }}"
           echo "scrape.py: ${{ steps.scrape.outcome }}"
           echo "fetch_cms_data.py: ${{ steps.cmsdata.outcome }}"
           echo "fetch_groups.py: ${{ steps.groups.outcome }}"
@@ -224,6 +288,27 @@ jobs:
           echo "companies_report.py: ${{ steps.companies.outcome }}"
           echo "The site was published with the files already saved. Open the failed step above to see why."
           exit 1
+
+      # Any failure above (a build that stopped, a download or send that
+      # failed) opens one issue labelled update-failed that @mentions the
+      # owner, so GitHub emails them the same day; later failures add a
+      # comment to it. Close the issue once it is fixed.
+      - name: Tell the owner the update failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          msg="The automatic update failed: $run_url
+          Open the run and look for the step with a red X. If it is \"Build the database\" or \"Build the website\", the site was not updated; files already downloaded are saved, and they will be announced (and the newsletter sent) by the first run that succeeds after the fix."
+          num=$(gh issue list --label update-failed --state open --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "$msg"
+          else
+            gh label create update-failed --color B60205 --description "The automatic update failed" --force
+            gh issue create --title "Automatic update failed" --label update-failed \
+              --body "@${{ github.repository_owner }} $msg"
+          fi
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

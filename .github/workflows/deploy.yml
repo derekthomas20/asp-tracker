@@ -1,7 +1,8 @@
 # Rebuild the website and publish it on GitHub Pages whenever you push to
 # main. Nothing is downloaded here: the site is built only from the files
 # already in the repository (raw/ and reference/). Downloading new CMS files
-# is the job of update-site.yml, which runs every Monday.
+# and announcing them is the job of update-site.yml (daily check, full run
+# on Mondays); this workflow starts it if something is still to announce.
 
 name: Deploy site
 
@@ -16,11 +17,13 @@ on:
   workflow_dispatch:
 
 # What this workflow is allowed to do. It only reads the repository; it never
-# commits. The other two permissions are what the official Pages actions need.
+# commits. Pages and id-token are what the official Pages actions need.
 permissions:
   contents: read    # check out the code
   pages: write      # publish to GitHub Pages
   id-token: write   # lets actions/deploy-pages prove it is this repository
+  actions: write    # start update-site.yml when something is still to announce
+  issues: write     # open the "Automatic update failed" issue
 
 # If you push twice in quick succession, let the first deploy finish and then
 # run the newer one, instead of two deploys racing each other.
@@ -86,3 +89,39 @@ jobs:
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # 9. If CMS files were downloaded but never announced (an earlier run
+      #    failed before announcing, for example because a loader fix was
+      #    needed, which is this push), start update-site.yml now. It adds
+      #    any new biosimilars to the sheet, opens the notice issue and sends
+      #    the newsletter for a new quarter, once.
+      - name: Catch up on announcements
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python scripts/announce.py --check
+          owed=$?
+          set -e
+          if [ "$owed" -eq 10 ]; then
+            gh workflow run update-site.yml --ref main
+            echo "Started update-site.yml to announce them."
+          elif [ "$owed" -ne 0 ]; then
+            exit "$owed"
+          fi
+
+      # 10. If anything above failed, open (or add to) the issue labelled
+      #     update-failed, which @mentions the owner so GitHub emails them.
+      - name: Tell the owner the deploy failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          msg="Deploying the site after a push to main failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (the live site was not changed if the build step failed)."
+          num=$(gh issue list --label update-failed --state open --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "$msg"
+          else
+            gh label create update-failed --color B60205 --description "The automatic update failed" --force
+            gh issue create --title "Automatic update failed" --label update-failed --body "@${{ github.repository_owner }} $msg"
+          fi
