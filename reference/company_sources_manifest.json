@@ -139,6 +139,12 @@
           "fetched_at": "2026-12-12T14:09:00+00:00",
           "sha256": "32bccddefe5a9db3304b9e6e18a8608f369565b722d51b4d90e28c8d00ad0372",
           "size_bytes": 22461
+        },
+        {
+          "local_path": "reference/company_sources/gleif/2026-12-12T142311Z_3e0fb79d399e.json",
+          "fetched_at": "2026-12-12T14:23:11+00:00",
+          "sha256": "3e0fb79d399e97e0e0f1300afcad79c05f87737aaa58868ba98793e8d8e3bada",
+          "size_bytes": 22457
         }
       ]
     },
