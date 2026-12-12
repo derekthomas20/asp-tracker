@@ -133,6 +133,12 @@
           "fetched_at": "2026-12-07T23:02:37+00:00",
           "sha256": "77fdb052b2b6e06763ad1c917e0526013e479aa34de52a23ceb645cd9c4b67d6",
           "size_bytes": 22500
+        },
+        {
+          "local_path": "reference/company_sources/gleif/2026-12-12T140900Z_32bccddefe5a.json",
+          "fetched_at": "2026-12-12T14:09:00+00:00",
+          "sha256": "32bccddefe5a9db3304b9e6e18a8608f369565b722d51b4d90e28c8d00ad0372",
+          "size_bytes": 22461
         }
       ]
     },
@@ -193,6 +199,14 @@
           "sha256": "52759b929fd657db0656a6f903cbdd4baa50bc724c5660e120fa142aefeb5814",
           "size_bytes": 764904,
           "source_zip_sha256": "77566ff6c55e826e36acb92f1bfccb01ffd11b291fb561920d7ad24db45d55ff",
+          "crosswalk": "raw/2027/Q1/2026-12-07_january-2027-ndc-hcpcs-crosswalk-preliminary-file.zip"
+        },
+        {
+          "local_path": "reference/company_sources/fda_packages/2026-12-12T140334Z_ed5f5a20349b.tsv",
+          "fetched_at": "2026-12-12T14:03:34+00:00",
+          "sha256": "ed5f5a20349b3fecf53eaddecd47f71a498d3e16ed1b75c1cda225cb4d87673f",
+          "size_bytes": 764597,
+          "source_zip_sha256": "d806a30dc325ae4533cc5a6aefb0631ef54144b755728bbcbb3e4fef81bd55fc",
           "crosswalk": "raw/2027/Q1/2026-12-07_january-2027-ndc-hcpcs-crosswalk-preliminary-file.zip"
         }
       ]
