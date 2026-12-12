@@ -81,5 +81,12 @@
   "raw/2026/Q2/2026-12-07_april-2026-medicare-part-b-payment-limit-files-final-file.zip",
   "raw/2026/Q1/2026-12-07_january-2026-medicare-part-b-payment-limit-files.zip"
  ],
- "newsletters": {}
+ "newsletters": {
+  "2027Q1": {
+   "status": "about_to_send",
+   "buttondown_id": "em_1ge7jev87v84qarthcknqbns6k",
+   "subject": "January 2027 Medicare Part B payment limits: the biggest changes",
+   "at": "2026-12-12T14:24:03+00:00"
+  }
+ }
 }
