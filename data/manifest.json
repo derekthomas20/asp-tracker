@@ -1425,6 +1425,44 @@
       "etag": null,
       "last_modified": "Mon, 07 Dec 2026 16:25:22 GMT",
       "content_length": "73104"
+    },
+    {
+      "key": "2027Q1|payment_limit",
+      "version": 2,
+      "category": "payment_limit",
+      "effective_period": "2027Q1",
+      "anchor_text": "January 2027 ASP Drug Payment Limit Files",
+      "link_text": "January 2027 ASP Drug Payment Limit Files – 12/16/2026 – final file",
+      "page_section": "2027 Drug Payment Limit Files",
+      "url": "https://www.cms.gov/files/zip/january-2027-asp-drug-payment-limit-files-12-16-2026-final-file.zip",
+      "posted_date": "2026-12-16",
+      "local_path": "raw/2027/Q1/2026-12-16_january-2027-asp-drug-payment-limit-files-12-16-2026-final-file.zip",
+      "sha256": "4dcb172110638d66c54fabda6f1ceb602436081c0586d4e3367d2c39c1ffa46a",
+      "size_bytes": 112804,
+      "downloaded_at": "2026-12-17T02:32:29+00:00",
+      "change_reason": "posted date 2026-12-07 -> 2026-12-16; URL changed",
+      "etag": null,
+      "last_modified": "Wed, 16 Dec 2026 20:45:45 GMT",
+      "content_length": "112804"
+    },
+    {
+      "key": "2027Q1|crosswalk",
+      "version": 2,
+      "category": "crosswalk",
+      "effective_period": "2027Q1",
+      "anchor_text": "January 2027 NDC-HCPCS Crosswalk",
+      "link_text": "January 2027 NDC-HCPCS Crosswalk – 12/16/2026 – final file",
+      "page_section": "2027 Drug Payment Limit Files",
+      "url": "https://www.cms.gov/files/zip/january-2027-ndc-hcpcs-crosswalk-12-16-2026-final-file.zip",
+      "posted_date": "2026-12-16",
+      "local_path": "raw/2027/Q1/2026-12-16_january-2027-ndc-hcpcs-crosswalk-12-16-2026-final-file.zip",
+      "sha256": "04c4c915884821c32dbe01f71b14e7c7c3b59a5738aca935856529b3978fd141",
+      "size_bytes": 568093,
+      "downloaded_at": "2026-12-17T02:32:32+00:00",
+      "change_reason": "posted date 2026-12-07 -> 2026-12-16; URL changed",
+      "etag": null,
+      "last_modified": "Wed, 16 Dec 2026 20:48:39 GMT",
+      "content_length": "568093"
     }
   ]
 }
