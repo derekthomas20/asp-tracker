@@ -151,6 +151,12 @@
           "fetched_at": "2026-12-15T06:50:08+00:00",
           "sha256": "94c598c2b95e1f800dadc7594d6b000607d4789712b2f880e2bf7a3c97acb063",
           "size_bytes": 22500
+        },
+        {
+          "local_path": "reference/company_sources/gleif/2026-12-21T190837Z_6659a1cc9a3b.json",
+          "fetched_at": "2026-12-21T19:08:37+00:00",
+          "sha256": "6659a1cc9a3b719d0e199ca1f3edd25839b5992377623853635c8d8a7887fa07",
+          "size_bytes": 22512
         }
       ]
     },
@@ -228,6 +234,14 @@
           "size_bytes": 764397,
           "source_zip_sha256": "00d1969fadd16e711e13ea4d8db949ee117250612a4f326c4009fe40486bf713",
           "crosswalk": "raw/2027/Q1/2026-12-07_january-2027-ndc-hcpcs-crosswalk-preliminary-file.zip"
+        },
+        {
+          "local_path": "reference/company_sources/fda_packages/2026-12-21T190229Z_fa3678d067f3.tsv",
+          "fetched_at": "2026-12-21T19:02:29+00:00",
+          "sha256": "fa3678d067f3624d2235cacab0b9f7e4698e006ffe0551de345152a53f23e885",
+          "size_bytes": 762988,
+          "source_zip_sha256": "53cbc591765d17f62ca1d8dd5974643298cb6b7032cfd44fc62108e76426f392",
+          "crosswalk": "raw/2027/Q1/2026-12-16_january-2027-ndc-hcpcs-crosswalk-12-16-2026-final-file.zip"
         }
       ]
     }
