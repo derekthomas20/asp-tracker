@@ -36,6 +36,12 @@
       "fetched_at": "2026-12-15T06:44:09+00:00",
       "sha256": "87edaaafb0135cefeb491b7d78faf1228e0ce32f435efcf45cb60bb99daad948",
       "size_bytes": 5560
+    },
+    {
+      "local_path": "reference/biosimilar_groups/2026-12-23T122849Z_b0f2a1cb58f5.csv",
+      "fetched_at": "2026-12-23T12:28:49+00:00",
+      "sha256": "b0f2a1cb58f58c5398df97beb61bc6e3ce5d30f2c715d3238672dd13d7b59a11",
+      "size_bytes": 5784
     }
   ]
 }
